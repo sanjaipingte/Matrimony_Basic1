@@ -1,0 +1,31 @@
+
+Matrimony Basic Website Prompt
+
+1)
+You are a website designer and developer. Need to create a commercial Matrimony website using below details, basic features and covering business logics 
+
+Reference website: https://tathastumatchmakers.com
+SAANJH business details:
+Owner/founder: Sanjai Pingte
+Legal business name: Suggest with the name Saanjh
+City: Pune
+Address: A304,Pride Greenfield CHS,
+D P Road, Vishal Nagar, Pimple Nilakh,
+Pune 411027
+Email: saanjh_support@gmail.com
+Phone: 7083304455
+WhatsApp: 7083304455
+Domain: Not purchased
+Working hours: Monday to Saturday, 11 AM to 6 PM
+Operation: online
+Language: English
+Social accounts: Not yet created
+Website Images: Use images in the folder: E:\SP\Github_L\Matrimony_Basic
+
+Lets discuss
+
+2) Go ahead with above selected phase 2 options. Provide me a complete html doc with detailed, flow, implementation plan, phase wise distribution of development, deployment, testing, which i can use with antigravity ide to develop the website also i have images downloaded in folder E:\SP\Github_L\Matrimony_Basic for the website
+
+3) Give me the below details which can be saved in motepad
+1) Give me notepad document having all details with regards to database, table creation and all that is needed with regards to database
+2) Give me a master prompt to start with the development in Antigravity IDE

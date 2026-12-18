@@ -1,0 +1,21 @@
+import { NextResponse } from "next/server";
+import { handleApiError } from "@/lib/http/api-helpers";
+import { logoutAccount } from "@/services/auth/auth-service";
+import {
+  clearSessionCookie,
+  getAuthenticatedSessionFromCookies,
+} from "@/services/auth/session";
+
+export async function POST() {
+  try {
+    const session = await getAuthenticatedSessionFromCookies();
+    if (session) {
+      logoutAccount(session.sessionId, session.userId);
+    }
+    const response = NextResponse.json({ signedOut: true }, { status: 200 });
+    clearSessionCookie(response);
+    return response;
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

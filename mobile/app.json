@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "SAANJH Matrimony",
+    "slug": "saanjh-matrimony",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#553C37"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "in.saanjhmatrimony.app",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "SAANJH uses your photo library only when you choose to upload private profile photos."
+      }
+    },
+    "android": {
+      "package": "in.saanjhmatrimony.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#553C37"
+      },
+      "permissions": []
+    }
+  }
+}

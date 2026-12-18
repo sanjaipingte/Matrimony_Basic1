@@ -1,0 +1,684 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import {
+  Ban,
+  Bookmark,
+  BookmarkCheck,
+  EyeOff,
+  Flag,
+  HeartHandshake,
+  Search,
+  Send,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import type {
+  DiscoveryResultItem,
+  RecommendationItem,
+} from "@/services/discovery/discovery-service";
+
+interface DiscoveryWorkspaceProps {
+  initialResults: DiscoveryResultItem[];
+  initialPagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+  };
+  initialRecommendations: RecommendationItem[];
+  initialShortlist: DiscoveryResultItem[];
+}
+
+export function DiscoveryWorkspace({
+  initialResults,
+  initialPagination,
+  initialRecommendations,
+  initialShortlist,
+}: DiscoveryWorkspaceProps) {
+  const [tab, setTab] = useState<"search" | "recommendations" | "shortlist">(
+    "search"
+  );
+  const [results, setResults] = useState(initialResults);
+  const [pagination, setPagination] = useState(initialPagination);
+  const [recommendations, setRecommendations] = useState(
+    initialRecommendations
+  );
+  const [shortlist, setShortlist] = useState(initialShortlist);
+
+  // Filters
+  const [ageMin, setAgeMin] = useState("");
+  const [ageMax, setAgeMax] = useState("");
+  const [city, setCity] = useState("");
+  const [maritalStatus, setMaritalStatus] = useState("");
+  const [query, setQuery] = useState("");
+
+  // Inline report panel
+  const [reportingProfileId, setReportingProfileId] = useState<string | null>(
+    null
+  );
+  const [reportCategory, setReportCategory] = useState("harassment_or_abuse");
+  const [reportDesc, setReportDesc] = useState("");
+
+  const [busy, setBusy] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  async function runSearch(targetPage: number = 1) {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const params = new URLSearchParams();
+      if (ageMin.trim()) params.set("ageMin", ageMin.trim());
+      if (ageMax.trim()) params.set("ageMax", ageMax.trim());
+      if (city.trim()) params.set("city", city.trim());
+      if (maritalStatus) params.set("maritalStatus", maritalStatus);
+      if (query.trim()) params.set("query", query.trim());
+      params.set("page", String(targetPage));
+
+      const res = await fetch(`/api/discovery?${params.toString()}`);
+      const data = (await res.json()) as {
+        items?: DiscoveryResultItem[];
+        pagination?: DiscoveryWorkspaceProps["initialPagination"];
+        error?: { message?: string };
+      };
+      if (!res.ok) {
+        setErrorMsg(data.error?.message || "Could not load discovery results.");
+        return;
+      }
+      setResults(data.items ?? []);
+      if (data.pagination) setPagination(data.pagination);
+    } catch {
+      setErrorMsg("Network error while searching profiles.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshAllLists() {
+    await runSearch(pagination.page);
+    const [recRes, slRes] = await Promise.all([
+      fetch("/api/discovery/recommendations"),
+      fetch("/api/shortlists"),
+    ]);
+    if (recRes.ok) {
+      const recData = (await recRes.json()) as {
+        recommendations?: RecommendationItem[];
+      };
+      setRecommendations(recData.recommendations ?? []);
+    }
+    if (slRes.ok) {
+      const slData = (await slRes.json()) as { items?: DiscoveryResultItem[] };
+      setShortlist(slData.items ?? []);
+    }
+  }
+
+  async function handleToggleShortlist(targetProfileId: string) {
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/shortlists", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetProfileId }),
+      });
+      const data = (await res.json()) as {
+        shortlisted?: boolean;
+        error?: { message?: string };
+      };
+      if (!res.ok) {
+        setErrorMsg(data.error?.message || "Could not update shortlist.");
+        return;
+      }
+      await refreshAllLists();
+      setStatusMsg(
+        data.shortlisted ? "Added to your shortlist." : "Removed from shortlist."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSendInterest(recipientProfileId: string) {
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/interests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipientProfileId,
+          message:
+            "Hello, I liked your profile and would be glad to connect respectfully on SAANJH.",
+        }),
+      });
+      const data = (await res.json()) as { error?: { message?: string } };
+      if (!res.ok) {
+        setErrorMsg(data.error?.message || "Could not send interest.");
+        return;
+      }
+      await refreshAllLists();
+      setStatusMsg(
+        "Interest sent! Contact details remain strictly private unless both sides later approve a separate contact-sharing request."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleBlock(targetProfileId: string) {
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/safety/blocks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetProfileId,
+          reasonCategory: "not_interested",
+        }),
+      });
+      const data = (await res.json()) as { error?: { message?: string } };
+      if (!res.ok) {
+        setErrorMsg(data.error?.message || "Could not block profile.");
+        return;
+      }
+      await refreshAllLists();
+      setStatusMsg(
+        "Profile blocked. Neither side can view or interact with each other."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSubmitReport(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reportingProfileId) return;
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/safety/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reportedProfileId: reportingProfileId,
+          category: reportCategory,
+          description: reportDesc,
+        }),
+      });
+      const data = (await res.json()) as { error?: { message?: string } };
+      if (!res.ok) {
+        setErrorMsg(data.error?.message || "Could not submit report.");
+        return;
+      }
+      setReportingProfileId(null);
+      setReportDesc("");
+      setStatusMsg(
+        "Safety report submitted to our moderation queue. You may also block this profile for immediate separation."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function renderProfileCard(
+    item: DiscoveryResultItem,
+    extra?: { score?: number; matchReasons?: string[] }
+  ) {
+    const p = item.profile;
+    const rel = item.interestRelation;
+
+    return (
+      <article
+        key={p.id}
+        className="flex flex-col rounded-3xl border border-gold/35 bg-white p-6 shadow-xs"
+      >
+        <div className="flex items-start gap-4">
+          {p.primaryPhotoBlurredUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={p.primaryPhotoBlurredUrl}
+              alt={`${p.displayName} blurred teaser preview`}
+              className="h-24 w-20 shrink-0 rounded-2xl border border-gold/30 object-cover"
+            />
+          ) : (
+            <div className="flex h-24 w-20 shrink-0 items-center justify-center rounded-2xl border border-gold/30 bg-ivory text-burgundy">
+              <EyeOff className="h-5 w-5" aria-hidden="true" />
+            </div>
+          )}
+
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gold-dark">
+                {p.profileCode}
+              </span>
+              {extra?.score !== undefined ? (
+                <span className="rounded-full bg-ivory px-2.5 py-0.5 text-xs font-semibold text-burgundy">
+                  {extra.score}% Alignment
+                </span>
+              ) : null}
+            </div>
+            <h3 className="mt-1 font-serif text-2xl font-semibold text-burgundy">
+              {p.displayName}, {p.ageYears} yrs
+            </h3>
+            <p className="text-sm text-charcoal-muted">
+              {p.city}, {p.state} · {p.maritalStatus.replace(/_/g, " ")}
+            </p>
+            {p.educationLevel || p.professionCategory ? (
+              <p className="mt-0.5 text-xs text-charcoal-muted">
+                {[p.educationLevel, p.professionCategory]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <p className="mt-4 flex-1 text-sm text-charcoal leading-relaxed">
+          {p.profileSummary || "Verified SAANJH member."}
+        </p>
+
+        {extra?.matchReasons && extra.matchReasons.length > 0 ? (
+          <ul className="mt-3 flex flex-wrap gap-1.5">
+            {extra.matchReasons.map((reason) => (
+              <li
+                key={reason}
+                className="rounded-full bg-ivory-light px-3 py-1 text-xs text-burgundy"
+              >
+                {reason}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <div className="mt-4 flex items-center gap-1.5 rounded-xl bg-ivory-light px-3 py-2 text-xs text-charcoal-muted">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-gold-dark" aria-hidden="true" />
+          <span>Phone &amp; email private until mutual contact approval.</span>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-gold/25 pt-4">
+          {rel ? (
+            <Link
+              href="/interests"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-ivory px-4 py-2 text-xs font-semibold text-burgundy"
+            >
+              <HeartHandshake className="h-3.5 w-3.5" aria-hidden="true" />
+              Interest {rel.status} ({rel.direction})
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => handleSendInterest(p.id)}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-burgundy px-4 py-2 text-xs font-medium text-white hover:bg-burgundy-dark disabled:opacity-60"
+            >
+              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              Send Interest
+            </button>
+          )}
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => handleToggleShortlist(p.id)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-gold/45 bg-white px-3.5 py-2 text-xs font-medium text-burgundy hover:bg-ivory"
+          >
+            {item.isShortlisted ? (
+              <>
+                <BookmarkCheck className="h-3.5 w-3.5 text-gold-dark" aria-hidden="true" />
+                Shortlisted
+              </>
+            ) : (
+              <>
+                <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                Shortlist
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => handleBlock(p.id)}
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-burgundy/25 bg-white px-3 py-2 text-xs text-charcoal-muted hover:text-burgundy"
+            title="Block this profile"
+          >
+            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+            Block
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setReportingProfileId(p.id)}
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-burgundy/25 bg-white px-3 py-2 text-xs text-charcoal-muted hover:text-burgundy"
+            title="Report concern"
+          >
+            <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+            Report
+          </button>
+        </div>
+      </article>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Top Quick Nav & Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div role="tablist" className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "search"}
+            onClick={() => setTab("search")}
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-sm font-medium ${
+              tab === "search"
+                ? "bg-burgundy text-white"
+                : "border border-gold/40 bg-white text-charcoal hover:bg-ivory"
+            }`}
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+            Search Profiles ({pagination.total})
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "recommendations"}
+            onClick={() => setTab("recommendations")}
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-sm font-medium ${
+              tab === "recommendations"
+                ? "bg-burgundy text-white"
+                : "border border-gold/40 bg-white text-charcoal hover:bg-ivory"
+            }`}
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            Recommended ({recommendations.length})
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "shortlist"}
+            onClick={() => setTab("shortlist")}
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-sm font-medium ${
+              tab === "shortlist"
+                ? "bg-burgundy text-white"
+                : "border border-gold/40 bg-white text-charcoal hover:bg-ivory"
+            }`}
+          >
+            <Bookmark className="h-4 w-4" aria-hidden="true" />
+            Shortlist ({shortlist.length})
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/interests"
+            className="inline-flex min-h-[42px] items-center rounded-full bg-gold px-4 py-2 text-sm font-medium text-white hover:bg-gold-dark"
+          >
+            Interests &amp; Notifications
+          </Link>
+          <Link
+            href="/profile"
+            className="inline-flex min-h-[42px] items-center rounded-full border border-burgundy/35 bg-white px-4 py-2 text-sm font-medium text-burgundy hover:bg-ivory"
+          >
+            My Profile
+          </Link>
+        </div>
+      </div>
+
+      {statusMsg ? (
+        <p
+          role="status"
+          className="rounded-xl border border-gold/45 bg-white px-4 py-3 text-sm font-medium text-burgundy"
+        >
+          {statusMsg}
+        </p>
+      ) : null}
+
+      {errorMsg ? (
+        <p
+          role="alert"
+          className="rounded-xl border border-burgundy/40 bg-ivory px-4 py-3 text-sm font-medium text-burgundy"
+        >
+          {errorMsg}
+        </p>
+      ) : null}
+
+      {/* Inline Safety Report Panel */}
+      {reportingProfileId ? (
+        <form
+          onSubmit={handleSubmitReport}
+          className="space-y-4 rounded-3xl border border-burgundy/35 bg-ivory p-6"
+        >
+          <h2 className="font-serif text-2xl font-semibold text-burgundy">
+            Submit Confidential Safety Report
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="rep-category"
+                className="mb-1 block text-xs font-semibold uppercase tracking-wider text-gold-dark"
+              >
+                Concern Category
+              </label>
+              <select
+                id="rep-category"
+                value={reportCategory}
+                onChange={(e) => setReportCategory(e.target.value)}
+                className="w-full rounded-xl border border-gold/45 bg-white px-4 py-2.5 text-sm"
+              >
+                <option value="harassment_or_abuse">Harassment or Abuse</option>
+                <option value="fake_or_impersonation">
+                  Suspected Fake / Impersonation
+                </option>
+                <option value="financial_solicitation">
+                  Financial Solicitation / Fraud
+                </option>
+                <option value="privacy_violation">Privacy Violation</option>
+                <option value="inappropriate_content">
+                  Inappropriate Content
+                </option>
+                <option value="underage_concern">Underage Concern</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="rep-desc"
+                className="mb-1 block text-xs font-semibold uppercase tracking-wider text-gold-dark"
+              >
+                Details (Min 10 characters)
+              </label>
+              <input
+                id="rep-desc"
+                type="text"
+                required
+                value={reportDesc}
+                onChange={(e) => setReportDesc(e.target.value)}
+                placeholder="Describe what happened..."
+                className="w-full rounded-xl border border-gold/45 bg-white px-4 py-2.5 text-sm"
+              />
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-full bg-burgundy px-5 py-2 text-sm font-medium text-white hover:bg-burgundy-dark"
+            >
+              Submit Report
+            </button>
+            <button
+              type="button"
+              onClick={() => setReportingProfileId(null)}
+              className="rounded-full border border-burgundy/35 bg-white px-4 py-2 text-sm text-burgundy"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {/* Search Tab */}
+      {tab === "search" ? (
+        <div className="space-y-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void runSearch(1);
+            }}
+            className="grid gap-4 rounded-3xl border border-gold/30 bg-white p-5 sm:grid-cols-6"
+          >
+            <input
+              aria-label="Minimum age"
+              type="number"
+              min={18}
+              max={95}
+              value={ageMin}
+              onChange={(e) => setAgeMin(e.target.value)}
+              placeholder="Min Age"
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            />
+            <input
+              aria-label="Maximum age"
+              type="number"
+              min={18}
+              max={95}
+              value={ageMax}
+              onChange={(e) => setAgeMax(e.target.value)}
+              placeholder="Max Age"
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            />
+            <input
+              aria-label="Filter by city"
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="City (e.g. Pune)"
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            />
+            <select
+              aria-label="Filter by marital status"
+              value={maritalStatus}
+              onChange={(e) => setMaritalStatus(e.target.value)}
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            >
+              <option value="">Any Marital Status</option>
+              <option value="never_married">Never Married</option>
+              <option value="divorced">Divorced</option>
+              <option value="widowed">Widowed</option>
+              <option value="separated">Separated</option>
+            </select>
+            <input
+              aria-label="Search keywords"
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Education, profession..."
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            />
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex min-h-[42px] items-center justify-center rounded-full bg-burgundy px-4 py-2 text-sm font-medium text-white hover:bg-burgundy-dark"
+            >
+              Filter
+            </button>
+          </form>
+
+          {results.length === 0 ? (
+            <div className="rounded-3xl border border-gold/30 bg-white p-10 text-center">
+              <p className="font-serif text-2xl font-semibold text-burgundy">
+                No Matching Published Profiles Found
+              </p>
+              <p className="mt-2 text-sm text-charcoal-muted">
+                Only verified, published, non-blocked profiles appear in
+                discovery. Try widening your filters.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2">
+              {results.map((item) => renderProfileCard(item))}
+            </div>
+          )}
+
+          {pagination.totalPages > 1 ? (
+            <div className="flex items-center justify-center gap-4">
+              <button
+                type="button"
+                disabled={busy || pagination.page <= 1}
+                onClick={() => void runSearch(pagination.page - 1)}
+                className="rounded-full border border-burgundy/35 bg-white px-4 py-2 text-sm font-medium text-burgundy disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <span className="text-sm text-charcoal-muted">
+                Page {pagination.page} of {pagination.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={busy || pagination.page >= pagination.totalPages}
+                onClick={() => void runSearch(pagination.page + 1)}
+                className="rounded-full border border-burgundy/35 bg-white px-4 py-2 text-sm font-medium text-burgundy disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Recommendations Tab */}
+      {tab === "recommendations" ? (
+        recommendations.length === 0 ? (
+          <div className="rounded-3xl border border-gold/30 bg-white p-10 text-center">
+            <p className="font-serif text-2xl font-semibold text-burgundy">
+              No Recommendations Available Yet
+            </p>
+            <p className="mt-2 text-sm text-charcoal-muted">
+              Update your partner preferences in your Profile Wizard to refine
+              recommendations as verified members publish profiles.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2">
+            {recommendations.map((rec) =>
+              renderProfileCard(rec, {
+                score: rec.score,
+                matchReasons: rec.matchReasons,
+              })
+            )}
+          </div>
+        )
+      ) : null}
+
+      {/* Shortlist Tab */}
+      {tab === "shortlist" ? (
+        shortlist.length === 0 ? (
+          <div className="rounded-3xl border border-gold/30 bg-white p-10 text-center">
+            <p className="font-serif text-2xl font-semibold text-burgundy">
+              Your Shortlist Is Empty
+            </p>
+            <p className="mt-2 text-sm text-charcoal-muted">
+              Bookmark profiles you would like to review calmly with your
+              family.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2">
+            {shortlist.map((item) => renderProfileCard(item))}
+          </div>
+        )
+      ) : null}
+    </div>
+  );
+}

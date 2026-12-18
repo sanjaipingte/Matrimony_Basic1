@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="SAANJH Matrimony - Complete product, business logic, implementation, testing and deployment blueprint for Antigravity IDE.">
+<title>SAANJH | Complete Development Blueprint</title>
+<style>
+:root{--ink:#302824;--muted:#75685f;--wine:#553c37;--wine2:#72534b;--gold:#b88c64;--ivory:#f6f0e9;--paper:#fffdfa;--line:#e8ded4;--green:#496c57;--blue:#435d75;--shadow:0 12px 36px rgba(48,40,36,.08)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f3eee8;color:var(--ink);font:15px/1.65 Inter,Segoe UI,Arial,sans-serif}
+a{color:#765344;text-decoration:none}a:hover{text-decoration:underline}
+.shell{max-width:1220px;margin:auto;padding:24px}
+.hero{background:linear-gradient(135deg,#3e2c29,#684a43 58%,#9b775d);color:#fff;border-radius:24px;padding:54px 48px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.hero:after{content:"";position:absolute;width:420px;height:420px;border:1px solid rgba(255,255,255,.18);border-radius:50%;right:-120px;top:-170px;box-shadow:0 0 0 35px rgba(255,255,255,.035),0 0 0 75px rgba(255,255,255,.025)}
+.brand{font:600 15px/1.2 Georgia,serif;letter-spacing:.34em;color:#f0d8c2}
+.hero h1{font:500 clamp(42px,7vw,76px)/1.02 Georgia,serif;letter-spacing:.04em;margin:18px 0 8px}
+.hero .tag{font:italic 22px Georgia,serif;color:#f0ddcc}
+.hero p{max-width:760px;color:#f5eae2;font-size:16px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}.pill{border:1px solid rgba(255,255,255,.35);border-radius:30px;padding:6px 12px;font-size:12px;color:#fff}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px;margin-top:24px}
+nav{position:sticky;top:16px;align-self:start;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px;max-height:calc(100vh - 32px);overflow:auto}
+nav strong{display:block;color:var(--wine);margin-bottom:10px;font-family:Georgia,serif;font-size:18px}
+nav a{display:block;padding:6px 8px;border-radius:8px;font-size:13px;color:#62564e}nav a:hover{background:var(--ivory);text-decoration:none}
+main{min-width:0}.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:28px;margin-bottom:18px;box-shadow:0 4px 18px rgba(48,40,36,.035)}
+h2{font:500 30px/1.2 Georgia,serif;color:var(--wine);margin:0 0 16px}
+h3{font:600 18px/1.3 Georgia,serif;color:var(--wine2);margin:24px 0 9px}
+h4{margin:16px 0 6px;color:#4b3b35}
+p{margin:8px 0 12px}.muted{color:var(--muted)}.small{font-size:13px}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--gold);font-weight:700}
+.callout{border-left:4px solid var(--gold);background:#f8f1e9;padding:14px 17px;border-radius:0 10px 10px 0;margin:14px 0}
+.warning{border-left-color:#b66a52;background:#fbf0eb}.good{border-left-color:var(--green);background:#eff5ef}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff}
+.tile b{display:block;color:var(--wine);margin-bottom:5px}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:10px 11px}th{background:#f5eee7;color:var(--wine);font-weight:700}
+code,pre{font-family:Consolas,Monaco,monospace}code{background:#f2ece6;padding:2px 5px;border-radius:4px;font-size:.92em}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#2d2927;color:#f5eee8;border-radius:12px;padding:18px;font-size:12px;line-height:1.55}
+ul,ol{padding-left:22px}li{margin:5px 0}
+.flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:14px 0}.step{flex:1 1 135px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px;text-align:center;font-size:13px}.arrow{align-self:center;color:var(--gold);font-weight:700}
+.phase{border:1px solid var(--line);border-radius:14px;margin:14px 0;overflow:hidden}.phasehead{background:#f5eee7;padding:14px 17px;display:flex;justify-content:space-between;gap:12px;align-items:center}.phasehead b{color:var(--wine)}.phasebody{padding:16px 18px}
+.tag2{display:inline-block;border-radius:20px;padding:3px 9px;background:#eee5dc;color:#65483e;font-size:11px;font-weight:700}
+.checklist li{list-style:"☐  ";padding-left:4px}
+.footer{text-align:center;color:#897c73;padding:25px;font-size:12px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}nav{position:relative;top:auto;max-height:none}.grid3{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.shell{padding:12px}.hero{padding:34px 24px}.card{padding:20px}.grid,.grid3{grid-template-columns:1fr}h2{font-size:26px}.phasehead{display:block}}
+@media print{body{background:#fff}.shell{max-width:none;padding:0}.layout{display:block}nav{display:none}.hero,.card{box-shadow:none;break-inside:avoid}.card{border:1px solid #ddd}.hero{border-radius:0}a{color:inherit}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="hero">
+  <div class="brand">SAANJH</div>
+  <h1>Complete Development Blueprint</h1>
+  <div class="tag">Every Connection Deserves a Beautiful Beginning.</div>
+  <p>A commercial, privacy-first Indian matrimony platform with self-service discovery, family-managed adult profiles, mutual-consent contact exchange and assisted matchmaking.</p>
+  <div class="pills">
+    <span class="pill">Product & Business Logic</span><span class="pill">UX / UI</span><span class="pill">Database & Architecture</span><span class="pill">Antigravity IDE Build Plan</span><span class="pill">QA & Deployment</span>
+  </div>
+</header>
+
+<div class="layout">
+<nav>
+<strong>Blueprint Contents</strong>
+<a href="#overview">1. Product overview</a><a href="#decisions">2. Confirmed decisions</a><a href="#brand">3. Brand & design system</a><a href="#roles">4. Roles & permissions</a><a href="#pages">5. Website/app screens</a><a href="#journeys">6. User journeys</a><a href="#privacy">7. Privacy & consent logic</a><a href="#matching">8. Matching logic</a><a href="#revenue">9. Plans & payments</a><a href="#admin">10. Admin operations</a><a href="#data">11. Data model</a><a href="#architecture">12. Technical architecture</a><a href="#assets">13. Image asset integration</a><a href="#phases">14. Phase-wise development</a><a href="#testing">15. Testing strategy</a><a href="#security">16. Security & legal readiness</a><a href="#deployment">17. Deployment plan</a><a href="#acceptance">18. Acceptance checklist</a><a href="#antigravity">19. Master Antigravity prompt</a><a href="#handover">20. Handover & operations</a>
+</nav>
+
+<main>
+<section class="card" id="overview">
+<div class="eyebrow">01 / Product overview</div><h2>Build SAANJH as a real business platform</h2>
+<p><b>SAANJH Matrimony</b> is an India-focused online matrimonial and matchmaking service for eligible adults seeking a first marriage or remarriage. The product combines member-led profile discovery with an optional human-assisted matchmaking service.</p>
+<div class="callout good"><b>Core brand promise:</b> “Your profile. Your privacy. Your decision.” SAANJH must make privacy visible in the product experience, not merely mention it in the Privacy Policy.</div>
+<div class="grid3">
+<div class="tile"><b>Discover</b><span class="small">Find relevant profiles through preferences and curated recommendations.</span></div>
+<div class="tile"><b>Connect</b><span class="small">Express interest, accept or decline, and communicate within consent boundaries.</span></div>
+<div class="tile"><b>Matchmaking</b><span class="small">Upgrade for dedicated human assistance and curated introductions.</span></div>
+</div>
+<h3>Product delivery principle</h3>
+<p>Build a responsive web platform first, using a shared backend and API-ready architecture. Make the web experience installable as a Progressive Web App (PWA) if feasible. Keep the backend reusable for dedicated Android and iOS apps. Native apps should be a separately estimated release after the web product is stable; do not compromise security or launch quality by trying to deliver every client simultaneously.</p>
+</section>
+
+<section class="card" id="decisions">
+<div class="eyebrow">02 / Confirmed decisions</div><h2>Business decisions to implement</h2>
+<table><tr><th>Area</th><th>Confirmed requirement</th></tr>
+<tr><td>Audience</td><td>All eligible adults; first marriage and remarriage; inclusive of middle-aged and senior adults.</td></tr>
+<tr><td>Business model</td><td>Hybrid: free self-service, paid memberships and paid assisted matchmaking.</td></tr>
+<tr><td>Account verification</td><td>Mobile/email OTP verification. OTP proves control of a channel; it does not prove identity, marital status or profile truth.</td></tr>
+<tr><td>Payments</td><td>Online payments only at launch; use a payment gateway such as Razorpay after merchant onboarding and approval.</td></tr>
+<tr><td>Platform</td><td>Web product designed mobile-first and architected for Android/iOS applications. PWA can be an interim installable experience.</td></tr>
+<tr><td>Profile discovery</td><td>Registered members can discover limited profile information. Full private information remains restricted.</td></tr>
+<tr><td>Photos</td><td>Blurred/teaser presentation before mutual interest; full-resolution photos require the applicable member permission. Provide per-photo privacy settings.</td></tr>
+<tr><td>Family management</td><td>Separate login for a family member managing an adult's profile, with the adult profile owner's informed consent and ability to revoke access.</td></tr>
+<tr><td>Matchmaking</td><td>Self-service matching plus a human matchmaker service in the higher paid tier.</td></tr>
+<tr><td>Revenue</td><td>Membership subscriptions plus separately defined personalized matchmaking charges.</td></tr>
+<tr><td>Contact sharing</td><td>Contact details are private by default. They are revealed only after explicit, recorded, mutual approval of a contact-sharing request.</td></tr>
+</table>
+<div class="callout warning"><b>Important distinction:</b> “Mutual interest” is not the same as “mutual contact-sharing consent”. Accepting a match must never automatically disclose a phone number, email, exact address, or other direct contact details.</div>
+</section>
+
+<section class="card" id="brand">
+<div class="eyebrow">03 / Brand & design system</div><h2>Premium, warm, inclusive and trustworthy</h2>
+<p>Use an editorial luxury aesthetic rather than a crowded classifieds-style matrimony template. It should feel welcoming to younger adults and mature users alike, with clear navigation, legible typography and low-friction forms.</p>
+<div class="grid">
+<div class="tile"><b>Deep Burgundy · #553C37</b><span class="small">Primary brand, headers, key actions.</span></div>
+<div class="tile"><b>Warm Ivory · #F2E9DF</b><span class="small">Page backgrounds and soft panels.</span></div>
+<div class="tile"><b>Champagne Gold · #B88C64</b><span class="small">Small accents, dividers and highlights.</span></div>
+<div class="tile"><b>Soft White · #FFFFFF</b><span class="small">Cards, forms and content surfaces.</span></div>
+</div>
+<h3>Visual and interaction rules</h3>
+<ul><li>Use an elegant serif for selected headings and a highly legible sans-serif for body text.</li><li>Use authentic, licensed or user-supplied imagery; never imply a stock model is a real member.</li><li>Show varied adult ages, backgrounds and life stages; do not make the service look exclusive to one age group or community.</li><li>Use calm micro-interactions, restrained shadows, generous whitespace and consistent button styles.</li><li>Keep accessibility contrast, keyboard navigation, visible focus states and readable mobile text.</li><li>Use plain-English privacy explanations beside the relevant controls.</li></ul>
+<h3>Suggested brand copy</h3>
+<p><b>Primary headline:</b> Your Story. Your Person. Your SAANJH.</p><p><b>Supporting line:</b> Discover genuine connections with a matchmaking experience designed around your preferences and privacy.</p><p><b>CTA:</b> Create Your Free Profile</p>
+<p class="muted small">The brand name, tagline and business name should be checked for trademark, domain and company-name availability before commercial launch. “Saanjh Matchmaking Services” is a working business-name suggestion, not a legal clearance.</p>
+</section>
+
+<section class="card" id="roles">
+<div class="eyebrow">04 / Roles & permissions</div><h2>Define who can do what</h2>
+<table><tr><th>Role</th><th>Permitted actions</th><th>Restrictions</th></tr>
+<tr><td>Visitor</td><td>View public marketing pages, plans, FAQs and contact details.</td><td>No access to member profiles or private data.</td></tr>
+<tr><td>Profile owner</td><td>Create and manage own adult profile, set privacy, manage interests, approve contact exchange, purchase plans.</td><td>Cannot access another member's private data without consent.</td></tr>
+<tr><td>Family manager</td><td>Manage an adult's profile under a separate account and explicit delegation.</td><td>Delegation must be revocable; sensitive actions and contact-sharing decisions should require profile-owner approval unless the owner has explicitly granted that authority.</td></tr>
+<tr><td>Matchmaker</td><td>Access assigned cases and permitted profile fields; curate recommendations and record service activity.</td><td>No unrestricted access to all profiles; access must be logged and scoped to assigned customers.</td></tr>
+<tr><td>Support agent</td><td>Manage support tickets and limited account metadata.</td><td>Should not view private photos or contact details by default.</td></tr>
+<tr><td>Admin</td><td>Manage users, plans, content, complaints, reports and operational settings.</td><td>Use least privilege, MFA and audit logs. Avoid routine access to sensitive profile content.</td></tr>
+<tr><td>Super admin</td><td>Manage roles, critical settings, payment configuration and security operations.</td><td>Very limited number of accounts; MFA mandatory.</td></tr></table>
+<h3>Family-managed adult profile safeguards</h3>
+<ul><li>The adult profile owner must accept an invitation and approve the delegation before a family manager can act.</li><li>Display a clear “Managed by [relationship]” status privately to the owner.</li><li>Allow the adult owner to view actions taken, revoke access and take over the profile.</li><li>Do not allow a family manager to approve contact disclosure on behalf of the adult unless the adult has separately and explicitly authorized that exact permission.</li></ul>
+</section>
+
+<section class="card" id="pages">
+<div class="eyebrow">05 / Website and app screens</div><h2>Information architecture</h2>
+<h3>Public website</h3>
+<ul><li>Home – brand story, value propositions, how it works, trust and privacy, CTA.</li><li>About SAANJH – mission, approach, values and team/service explanation.</li><li>How It Works – registration, discovery, mutual interest, consent-based contact exchange.</li><li>Membership – Free, Premium and Elite/Assisted plans with transparent comparison.</li><li>Assisted Matchmaking – service scope, process, enquiry and consultation booking.</li><li>Success Stories – only genuine, permissioned stories; clearly label illustrative content.</li><li>Safety Centre / FAQs – privacy, reporting, blocking, fraud awareness and support.</li><li>Contact – email, phone, WhatsApp and business hours.</li><li>Legal – Privacy Policy, Terms, Refund/Cancellation, Community Guidelines, Grievance and Cookie notice as applicable.</li></ul>
+<h3>Authentication and onboarding</h3>
+<ul><li>Sign up / log in; OTP verification; password or secure passwordless session.</li><li>Choose “Create my profile” or “Manage an adult family member's profile”.</li><li>Capture consent, profile-owner details and delegation invitation.</li><li>Multi-step profile wizard with save-and-resume.</li><li>Profile preview, privacy settings and completion meter.</li></ul>
+<h3>Member dashboard</h3>
+<ul><li>Overview and recommended matches.</li><li>Discover/search with filters and saved searches.</li><li>Profile detail with privacy-aware fields and photo reveal states.</li><li>Received interests, sent interests and accepted matches.</li><li>Contact-sharing requests and consent history.</li><li>Shortlist, block, report and safety centre.</li><li>Messages or introduction coordination only if this feature is approved for launch; otherwise show secure enquiry/assisted-introduction workflow.</li><li>Membership, invoices/receipts, payment status and renewal.</li><li>Profile editor, delegated family managers, privacy and account deletion.</li></ul>
+<h3>Admin and operations</h3>
+<ul><li>Dashboard, user search, profile status, reported content, support tickets.</li><li>Membership plans, coupons, orders, payment reconciliation and refunds.</li><li>Matchmaker case queue, assigned customers, recommendations and follow-up log.</li><li>Content CMS for homepage, FAQs, blogs and success stories.</li><li>Audit logs, roles, access reviews, consent records and exportable operational reports.</li></ul>
+</section>
+
+<section class="card" id="journeys">
+<div class="eyebrow">06 / User journeys</div><h2>End-to-end business flows</h2>
+<h3>A. Individual registration</h3>
+<div class="flow"><div class="step">Visit website</div><div class="arrow">→</div><div class="step">Register</div><div class="arrow">→</div><div class="step">Verify OTP</div><div class="arrow">→</div><div class="step">Create profile</div><div class="arrow">→</div><div class="step">Set privacy</div><div class="arrow">→</div><div class="step">Publish / discover</div></div>
+<ol><li>Visitor selects “Create my profile”.</li><li>Collect email/mobile and verify using OTP with expiry, retry limit and resend cooldown.</li><li>Collect adult eligibility confirmation and acceptance of Terms and Privacy notice.</li><li>Complete profile in saveable steps; explain why each field is requested.</li><li>Set visibility, photo and contact-sharing preferences.</li><li>Run validation, abuse checks and any configured moderation queue.</li><li>Publish only after required fields and consent are complete.</li></ol>
+<h3>B. Family-managed registration</h3>
+<div class="flow"><div class="step">Family manager creates account</div><div class="arrow">→</div><div class="step">Invites adult</div><div class="arrow">→</div><div class="step">Adult verifies & consents</div><div class="arrow">→</div><div class="step">Delegation activated</div></div>
+<p>The adult profile owner must be independently verified through the contact channel they control and accept the delegation. The family manager receives only the granted permissions. The owner can revoke delegation at any time.</p>
+<h3>C. Match and interest workflow</h3>
+<div class="flow"><div class="step">Discover limited profile</div><div class="arrow">→</div><div class="step">Send interest</div><div class="arrow">→</div><div class="step">Recipient accepts</div><div class="arrow">→</div><div class="step">Private details unlocked per consent</div></div>
+<p>Declining, ignoring, blocking or reporting must not disclose any additional data. Interest requests should have status, timestamps, expiry rules and notification preferences.</p>
+<h3>D. Contact exchange workflow</h3>
+<div class="flow"><div class="step">Member A requests contact exchange</div><div class="arrow">→</div><div class="step">Member B reviews fields requested</div><div class="arrow">→</div><div class="step">Member B approves or declines</div><div class="arrow">→</div><div class="step">Only approved fields shown to both</div></div>
+<p>Store the request, exact fields requested, decision, timestamp, consent-text version and revocation status. If either party declines, keep contact details hidden. If consent is revoked, prevent further access within the platform and record the event; explain that already copied information cannot technically be recalled.</p>
+<h3>E. Subscription purchase</h3>
+<div class="flow"><div class="step">Select plan</div><div class="arrow">→</div><div class="step">Checkout</div><div class="arrow">→</div><div class="step">Gateway payment</div><div class="arrow">→</div><div class="step">Verify server-side</div><div class="arrow">→</div><div class="step">Activate entitlements</div></div>
+<p>Never activate a paid plan based only on a browser success redirect. Verify the gateway signature/webhook server-side, make webhook processing idempotent and store gateway references. Handle pending, failed, refunded, disputed and expired states.</p>
+<h3>F. Assisted matchmaking</h3>
+<ol><li>Customer selects Assisted Matchmaking and completes a service-intake form.</li><li>Payment is collected according to the published service terms.</li><li>Admin assigns a matchmaker and creates a case with agreed service scope and validity.</li><li>Matchmaker reviews only the assigned customer's permitted profile information.</li><li>Curated recommendations are sent to the customer; introductions follow the same mutual-interest and contact-consent rules.</li><li>Record follow-ups, customer feedback, service completion and renewal opportunity.</li></ol>
+</section>
+
+<section class="card" id="privacy">
+<div class="eyebrow">07 / Privacy & consent logic</div><h2>Privacy must be enforced in the backend</h2>
+<p>Do not rely on hiding fields in the frontend. Every API/database query must enforce authorization. The frontend should never receive private values that the current viewer is not allowed to see.</p>
+<table><tr><th>Data category</th><th>Before mutual interest</th><th>After mutual interest</th><th>After mutual contact consent</th></tr>
+<tr><td>Public/teaser profile</td><td>Limited approved fields</td><td>Available</td><td>Available</td></tr>
+<tr><td>Detailed personal/family profile</td><td>Hidden or limited</td><td>Only fields explicitly configured for this stage</td><td>As separately permitted</td></tr>
+<tr><td>Full photographs</td><td>Blurred preview or hidden</td><td>Reveal only if photo permission is granted</td><td>As separately permitted</td></tr>
+<tr><td>Phone and email</td><td>Hidden</td><td>Still hidden</td><td>Only fields explicitly approved by both</td></tr>
+<tr><td>Exact residential address</td><td>Never shown</td><td>Never shown by default</td><td>Do not share through routine contact exchange</td></tr>
+<tr><td>Identity documents</td><td>Never shown</td><td>Never shown</td><td>Never shown</td></tr></table>
+<h3>Required privacy controls</h3>
+<ul><li>Profile visibility: searchable / hidden / paused.</li><li>Photo privacy: blurred to non-approved viewers; reveal request/approval where enabled.</li><li>Block and report controls on profile, interest and conversation surfaces.</li><li>Hide exact date of birth; display calculated age only where appropriate.</li><li>Never display phone, email, exact address, identity documents or private notes in public profile APIs.</li><li>Separate consent for marketing messages, analytics cookies and optional sensitive profile attributes.</li><li>Consent ledger with purpose, text version, timestamp, actor, target profile and withdrawal record.</li><li>Admin access to private information must be role-scoped, justified and audited.</li></ul>
+<div class="callout warning"><b>Technical rule:</b> Use database row-level security (RLS) and server-side authorization. Do not expose service-role secrets or unrestricted database keys in browser code. Add automated tests proving that a member cannot retrieve another member's hidden contact fields by changing a URL, API parameter or database identifier.</div>
+</section>
+
+<section class="card" id="matching">
+<div class="eyebrow">08 / Matching logic</div><h2>Preference-based recommendations first</h2>
+<p>Start with explainable rules rather than claiming an AI compatibility score that has no validated basis. Matching should respect the member's stated partner preferences and exclude blocked, inactive, hidden, suspended or ineligible profiles.</p>
+<h3>Initial matching filters</h3>
+<ul><li>Age range and age eligibility.</li><li>Gender / partner-seeking preference, where collected lawfully and respectfully.</li><li>Preferred location or willingness to relocate.</li><li>Marital status and children preferences, where provided.</li><li>Education, profession, language, religion/community filters if members choose to provide them.</li><li>Height and lifestyle preferences, if selected by the user.</li><li>Profile activity, profile completeness and privacy availability.</li></ul>
+<h3>Recommendation ranking</h3>
+<p>Use a transparent weighted ranking only as a sorting aid, not a guarantee of compatibility. Example configurable weights: hard preference match 50%, location 15%, education/career preference 10%, lifestyle/interests 10%, profile completeness 10%, recent activity 5%. Hard exclusions must override score. Allow users to understand and change preferences.</p>
+<h3>Matching safeguards</h3>
+<ul><li>Do not infer caste, religion, health, income or personality from photos or unrelated data.</li><li>Do not use protected or sensitive attributes to secretly rank or disadvantage members.</li><li>Make filters optional and user-controlled; provide inclusive choices and “prefer not to say”.</li><li>Explain why a recommendation appears and allow “not relevant”, hide and block.</li><li>Prevent repeated recommendations and respect dismissed profiles.</li></ul>
+</section>
+
+<section class="card" id="revenue">
+<div class="eyebrow">09 / Plans & payments</div><h2>Monetization framework</h2>
+<p>Use the following as an initial configurable proposal. Admin must be able to change price, duration, feature limits and tax display without code changes. Validate pricing with customer research before launch.</p>
+<table><tr><th>Plan</th><th>Illustrative price</th><th>Indicative entitlements</th></tr>
+<tr><td>Basic</td><td>Free</td><td>Profile creation, OTP verification, limited discovery, privacy controls, a limited number of interest actions.</td></tr>
+<tr><td>Premium</td><td>₹1,999 / 3 months</td><td>Advanced search, higher interest allowance, expanded profile details after mutual acceptance, contact requests subject to mutual consent, priority support.</td></tr>
+<tr><td>Elite</td><td>₹4,999 / 3 months</td><td>Premium entitlements plus dedicated matchmaker, curated recommendations and assisted introductions within a clearly defined service scope.</td></tr></table>
+<h3>Payment and subscription rules</h3>
+<ul><li>Show plan price, duration, included limits, renewal terms, taxes and refund/cancellation conditions before checkout.</li><li>Use hosted/secure gateway checkout; do not store card numbers or CVV.</li><li>Server verifies payment signature and webhook; maintain immutable transaction references.</li><li>Use idempotency to avoid duplicate activation or duplicate orders.</li><li>Maintain subscription states: pending, active, expired, cancelled, refunded, payment-failed and disputed.</li><li>Define whether a cancellation stops renewal only or triggers a refund; display the policy clearly.</li><li>Do not remove a member's account or profile solely because a subscription expires; downgrade entitlements while preserving lawful account controls.</li><li>Issue downloadable receipts/invoices with required business/tax information once legally configured.</li><li>Keep assisted matchmaking as a separate service order with deliverables, validity, exclusions and cancellation terms.</li></ul>
+<div class="callout">Launch with manual renewal reminders and no auto-renewal unless recurring payment mandates, customer disclosures and gateway setup have been properly implemented.</div>
+</section>
+
+<section class="card" id="admin">
+<div class="eyebrow">10 / Admin operations</div><h2>Business owner control centre</h2>
+<div class="grid">
+<div class="tile"><b>Business overview</b><span class="small">Registrations, active members, subscriptions, revenue, enquiries and service cases.</span></div>
+<div class="tile"><b>Member management</b><span class="small">Search, status, profile completion, reports, block/suspension and deletion requests.</span></div>
+<div class="tile"><b>Plans & payments</b><span class="small">Plan catalogue, coupons, orders, payment reconciliation, refund records.</span></div>
+<div class="tile"><b>Matchmaker workspace</b><span class="small">Assigned clients, recommendation queue, follow-ups and service milestones.</span></div>
+<div class="tile"><b>Content management</b><span class="small">Home page sections, FAQs, blog, testimonials and banners.</span></div>
+<div class="tile"><b>Trust & safety</b><span class="small">Reports, abuse investigations, moderation decisions and audit trail.</span></div>
+</div>
+<h3>Operational rules</h3>
+<ul><li>Admin can suspend or hide a profile with a reason and audit record.</li><li>Reported content enters a queue; define response targets and escalation.</li><li>Support staff see only the minimum information needed for a ticket.</li><li>Matchmaker access is assigned and time-limited where possible.</li><li>All admin role changes, private-data access, refunds and account actions are logged.</li><li>Export reports should exclude unnecessary personal data and require elevated permission.</li></ul>
+</section>
+
+<section class="card" id="data">
+<div class="eyebrow">11 / Data model</div><h2>Suggested database entities</h2>
+<p>Use PostgreSQL with UUID primary keys, created/updated timestamps, foreign keys, indexes, constraints and soft-delete/status patterns where legally appropriate. Sensitive data should be separated from public profile data.</p>
+<table><tr><th>Table</th><th>Purpose / key fields</th></tr>
+<tr><td>auth.users</td><td>Authentication identity managed by auth provider.</td></tr>
+<tr><td>user_accounts</td><td>Account status, verified channels, preferred language, created date.</td></tr>
+<tr><td>profiles</td><td>Profile owner, display name/alias, birth date (private), gender/preference fields, city, status, completeness.</td></tr>
+<tr><td>profile_private</td><td>Phone, email, exact DOB, private family details and restricted fields; strict RLS.</td></tr>
+<tr><td>profile_preferences</td><td>Partner age range, location, education, marital status and other chosen preferences.</td></tr>
+<tr><td>profile_photos</td><td>Storage object path, visibility, blur asset, approval status and owner.</td></tr>
+<tr><td>family_delegations</td><td>Adult owner, manager account, permissions, status, invitation and revocation timestamps.</td></tr>
+<tr><td>interests</td><td>Sender, recipient, status, created/updated and expiry timestamps.</td></tr>
+<tr><td>contact_share_requests</td><td>Requester, recipient, requested fields, decision, consent version, status and timestamps.</td></tr>
+<tr><td>consent_records</td><td>Actor, subject, purpose, policy version, granted/withdrawn timestamp and evidence metadata.</td></tr>
+<tr><td>blocks_reports</td><td>Reporter, target, reason, case status and moderation outcome.</td></tr>
+<tr><td>plans / plan_features</td><td>Configurable product catalogue and entitlement limits.</td></tr>
+<tr><td>orders / payments</td><td>Order amount, currency, gateway IDs, payment state, webhook references and reconciliation data.</td></tr>
+<tr><td>subscriptions</td><td>Account, plan, start/end, status, entitlements snapshot and renewal setting.</td></tr>
+<tr><td>matchmaker_cases</td><td>Customer, assigned staff, service scope, milestones, notes and status; sensitive notes tightly restricted.</td></tr>
+<tr><td>recommendations</td><td>Candidate profile, explanation, ranking metadata, created/seen/dismissed status.</td></tr>
+<tr><td>notifications</td><td>Template, recipient, channel, delivery state and minimal payload.</td></tr>
+<tr><td>support_tickets</td><td>Customer, category, priority, assigned agent and status.</td></tr>
+<tr><td>audit_logs</td><td>Actor, action, target, timestamp, reason and safe metadata; do not log secrets.</td></tr>
+<tr><td>cms_pages / testimonials</td><td>Public content and publication/consent status.</td></tr></table>
+<h3>Data design guidance</h3>
+<ul><li>Use separate storage buckets for public marketing assets, profile photos and restricted documents.</li><li>Keep private profile columns out of public views and list/search APIs.</li><li>Use database constraints for unique account links, valid status transitions and payment references.</li><li>Index profile search fields and foreign keys; use pagination and server-side filtering.</li><li>Define data retention and deletion/anonymization schedules before launch.</li></ul>
+</section>
+
+<section class="card" id="architecture">
+<div class="eyebrow">12 / Technical architecture</div><h2>Practical, maintainable stack</h2>
+<table><tr><th>Layer</th><th>Recommendation</th><th>Notes</th></tr>
+<tr><td>Frontend</td><td>Next.js + TypeScript</td><td>Responsive web, SEO public pages, authenticated member area.</td></tr>
+<tr><td>UI</td><td>Tailwind CSS + accessible component library</td><td>Build a reusable SAANJH design system.</td></tr>
+<tr><td>Backend</td><td>Supabase / PostgreSQL</td><td>Database, Auth, Storage, server functions and RLS; validate current product capabilities before implementation.</td></tr>
+<tr><td>Authentication</td><td>Supabase Auth or equivalent</td><td>OTP provider configuration, rate limits, secure sessions.</td></tr>
+<tr><td>Payments</td><td>Razorpay or another approved Indian gateway</td><td>Server-side order creation, signature verification and webhooks.</td></tr>
+<tr><td>Email</td><td>Transactional email provider</td><td>OTP, account events, receipts and service notices.</td></tr>
+<tr><td>SMS</td><td>Approved India SMS/OTP provider</td><td>Check DLT/template requirements and deliverability.</td></tr>
+<tr><td>WhatsApp</td><td>WhatsApp Business Platform/provider</td><td>Use approved templates and opt-in; not a substitute for secure in-app consent.</td></tr>
+<tr><td>Hosting</td><td>Vercel or comparable platform</td><td>Preview and production environments, custom domain and SSL.</td></tr>
+<tr><td>Mobile</td><td>PWA initially; React Native/Expo or Flutter later</td><td>Use documented API/service layer; do not duplicate business rules in clients.</td></tr></table>
+<h3>Environment separation</h3>
+<ul><li>Local development: local environment variables and test gateway credentials.</li><li>Staging: separate database/storage and payment sandbox; test real flows safely.</li><li>Production: separate project, restricted keys, backups, monitoring and incident contacts.</li></ul>
+<h3>Security architecture rule</h3>
+<p>Never put database service-role keys, payment secrets, OTP provider secrets or private storage credentials in client-side code. Put privileged operations in server-side API routes/edge functions and enforce authorization at the database layer.</p>
+</section>
+
+<section class="card" id="assets">
+<div class="eyebrow">13 / User image assets</div><h2>Integrate the existing image folder</h2>
+<p><b>Source folder on the development PC:</b> <code>E:\SP\Github_L\Matrimony_Basic</code></p>
+<p>Antigravity IDE running on the same Windows machine can access this folder if the project is opened locally. The folder is not automatically available to a cloud deployment. Copy selected assets into the project repository.</p>
+<h3>Recommended project structure</h3>
+<pre>SAANJH/
+├── public/
+│   └── images/
+│       ├── brand/
+│       ├── hero/
+│       ├── about/
+│       ├── how-it-works/
+│       ├── membership/
+│       ├── success-stories/
+│       └── placeholders/
+├── src/
+├── supabase/
+├── docs/
+└── README.md</pre>
+<h3>Windows setup steps</h3>
+<ol><li>Open the SAANJH project folder in Antigravity.</li><li>Inspect <code>E:\SP\Github_L\Matrimony_Basic</code> and list all image filenames, formats, dimensions and file sizes.</li><li>Identify suitable hero, about, feature, plan and success-story imagery. Do not use personal/member photos without explicit permission.</li><li>Copy approved images into <code>public\images\</code> using descriptive lowercase filenames.</li><li>Optimize large images to WebP/AVIF where supported; retain appropriate quality and alt text.</li><li>Create an asset manifest mapping each image to its intended section.</li><li>Use local placeholders for member profiles; real member photos must be uploaded by the member and stored in private storage.</li></ol>
+<pre># Optional PowerShell commands, run from the project directory
+New-Item -ItemType Directory -Force public\\images
+Get-ChildItem "E:\\SP\\Github_L\\Matrimony_Basic" -File |
+  Select-Object Name, Extension, Length</pre>
+<div class="callout warning"><b>Asset safety:</b> Confirm usage rights for every image. A downloaded image is not automatically licensed for commercial use. Do not put real member photos in the public website image folder or public Git repository.</div>
+</section>
+
+<section class="card" id="phases">
+<div class="eyebrow">14 / Phase-wise development</div><h2>Build in controlled, testable releases</h2>
+<p>Antigravity should work in small phases. At the end of each phase, run the app, inspect the result, run tests and commit a working checkpoint. Do not ask the IDE to generate the entire production platform in one enormous pass.</p>
+<div class="phase"><div class="phasehead"><b>Phase 0 — Product setup & discovery</b><span class="tag2">Foundation</span></div><div class="phasebody"><b>Build:</b> requirements checklist, user stories, screen map, data classification, architecture decision record, repo setup and design tokens.<ul><li>Confirm final business/legal name, domain availability and trademark check.</li><li>Confirm launch geography, age eligibility and service policies.</li><li>Review image folder and create asset inventory.</li><li>Create Git repository, README, environment templates and issue list.</li></ul><b>Exit criteria:</b> agreed scope, no unresolved critical privacy assumptions, repository runs locally.</div></div>
+<div class="phase"><div class="phasehead"><b>Phase 1 — Brand website & responsive UI</b><span class="tag2">Public launch surface</span></div><div class="phasebody"><b>Build:</b> home, about, how it works, plans, assisted matchmaking, FAQs, contact, legal page placeholders, responsive navigation and footer.<ul><li>Implement premium SAANJH design system and use approved supplied images.</li><li>Build accessible forms and mobile/tablet/desktop layouts.</li><li>SEO metadata, sitemap, robots rules and social sharing preview.</li></ul><b>Exit criteria:</b> public pages work on target browsers and devices; no broken assets or placeholder claims presented as facts.</div></div>
+<div class="phase"><div class="phasehead"><b>Phase 2 — Authentication & account onboarding</b><span class="tag2">Identity foundation</span></div><div class="phasebody"><b>Build:</b> sign-up/login, OTP verification, session management, account recovery, adult eligibility confirmation and onboarding wizard.<ul><li>Configure OTP provider in staging; implement rate limiting and resend cooldown.</li><li>Build individual and family-manager invitation journeys.</li><li>Implement profile-owner consent and revocable delegation.</li></ul><b>Exit criteria:</b> verified users can create accounts; unverified accounts cannot publish or access protected member features.</div></div>
+<div class="phase"><div class="phasehead"><b>Phase 3 — Profiles, photos & privacy</b><span class="tag2">Critical security milestone</span></div><div class="phasebody"><b>Build:</b> profile wizard, profile preview, preferences, photo upload, blurred previews, privacy settings, profile pause/hide and consent ledger.<ul><li>Separate public and private profile data.</li><li>Implement RLS and server-side field filtering.</li><li>Implement family delegation permissions and activity log.</li><li>Test unauthorized direct API access before continuing.</li></ul><b>Exit criteria:</b> no hidden contact/private field is exposed to unauthorized users; photo storage is correctly protected.</div></div>
+<div class="phase"><div class="phasehead"><b>Phase 4 — Discovery, matching & interests</b><span class="tag2">Core product</span></div><div class="phasebody"><b>Build:</b> search/filter, pagination, recommended matches, shortlist, send/receive/accept/decline interest, block/report and notification events.<ul><li>Enforce preference and eligibility filters server-side.</li><li>Explain recommendations; avoid unsupported “AI compatibility” claims.</li><li>Prevent duplicate, blocked or ineligible match actions.</li></ul><b>Exit criteria:</b> complete interest lifecycle works for two or more test accounts.</div></div>
+<div class="phase"><div class="phasehead"><b>Phase 5 — Mutual contact & photo consent</b><span class="tag2">Privacy differentiator</span></div><div class="phasebody"><b>Build:</b> separate contact-sharing request, exact-field approval, decline, revoke, consent history and controlled photo reveal.<ul><li>Interest acceptance must not unlock phone/email.</li><li>Both members must approve contact sharing.</li><li>Return only the exact approved fields to the authorized pair.</li><li>Record consent evidence and notification delivery.</li></ul><b>Exit criteria:</b> automated tests prove no contact disclosure before both approvals and after a valid revocation.</div></div>
+<div class="phase"><div class="phasehead"><b>Phase 6 — Plans, checkout & subscriptions</b><span class="tag2">Revenue enablement</span></div><div class="phasebody"><b>Build:</b> configurable plans, entitlements, checkout, gateway integration, webhook verification, receipts, renewal reminders and downgrade/expiry logic.<ul><li>Use sandbox/test mode first.</li><li>Make webhook handling idempotent and auditable.</li><li>Test success, failure, duplicate webhook, timeout, refund and expiry scenarios.</li><li>Publish transparent pricing and refund terms.</li></ul><b>Exit criteria:</b> paid features activate only after verified payment; failures do not grant entitlements.</div></div>
+<div class="phase"><div class="phasehead"><b>Phase 7 — Admin, support & assisted matchmaking</b><span class="tag2">Business operations</span></div><div class="phasebody"><b>Build:</b> role-based admin console, dashboards, member support, reports, matchmaker assignments, case notes and CMS.<ul><li>Implement admin MFA and least privilege.</li><li>Log sensitive actions and private-data access.</li><li>Build assisted service order and fulfilment milestones.</li><li>Build operational reports with privacy-minimizing exports.</li></ul><b>Exit criteria:</b> founder/admin can run daily operations without direct database edits.</div></div>
+<div class="phase"><div class="phasehead"><b>Phase 8 — Notifications, PWA & polish</b><span class="tag2">Experience</span></div><div class="phasebody"><b>Build:</b> email/SMS notifications, WhatsApp opt-in workflow where approved, PWA manifest, performance, accessibility and SEO refinements.<ul><li>Notifications must not reveal sensitive profile details on lock screens.</li><li>Provide notification preferences and opt-out where applicable.</li><li>Check mobile install flow and responsive layouts.</li></ul><b>Exit criteria:</b> key journeys work on mobile and desktop with reliable, privacy-safe notifications.</div></div>
+<div class="phase"><div class="phasehead"><b>Phase 9 — UAT, launch & stabilization</b><span class="tag2">Go-live</span></div><div class="phasebody"><b>Build:</b> production configuration, data backup, monitoring, support readiness, UAT sign-off and controlled release.<ul><li>Complete security, privacy, payment and regression testing.</li><li>Verify domain, SSL, DNS, email sender and production OTP.</li><li>Run test transactions and confirm settlement/reconciliation process.</li><li>Launch to a small invited cohort, monitor, fix issues, then broaden access.</li></ul><b>Exit criteria:</b> signed launch checklist, rollback plan and named operational owner.</div></div>
+<div class="phase"><div class="phasehead"><b>Phase 10 — Native mobile applications</b><span class="tag2">Expansion</span></div><div class="phasebody"><b>Build:</b> Android/iOS clients against the same secure backend/API, push notifications, app-store compliance and mobile-specific QA. Do this after web product-market and operational flows are stable.</div></div>
+</section>
+
+<section class="card" id="testing">
+<div class="eyebrow">15 / Testing strategy</div><h2>Test every business rule, not just every page</h2>
+<h3>Test layers</h3>
+<ul><li><b>Unit tests:</b> validation, entitlement calculations, profile visibility rules, status transitions and matching filters.</li><li><b>Integration tests:</b> authentication, database policies, storage access, payment webhooks, notification provider and admin operations.</li><li><b>End-to-end tests:</b> visitor-to-registration, family delegation, match/interest, contact consent, checkout, assisted matchmaking and account deletion.</li><li><b>Security tests:</b> RLS, IDOR, privilege escalation, rate limits, session handling, file upload validation and secret exposure.</li><li><b>Accessibility tests:</b> keyboard, focus, labels, contrast, screen reader basics and form errors.</li><li><b>Performance tests:</b> page load, search pagination, image optimization, concurrent sign-ins and webhook load.</li></ul>
+<h3>Minimum critical scenarios</h3>
+<ul class="checklist"><li>Unverified user cannot publish a profile.</li><li>Family manager cannot manage an adult profile before adult approval.</li><li>Adult owner can revoke family delegation.</li><li>Hidden profile is excluded from discovery.</li><li>Member cannot read another member's phone/email through API or database query.</li><li>Interest acceptance does not reveal contact details.</li><li>Contact information remains hidden until both parties approve.</li><li>Declined request does not disclose fields.</li><li>Revoked contact consent removes further platform access.</li><li>Blocked users cannot send new interests or view restricted profile details.</li><li>Private photos cannot be fetched from an unauthenticated/public URL.</li><li>Failed or forged payment callback does not activate subscription.</li><li>Duplicate webhook does not duplicate subscription or payment record.</li><li>Expired plan downgrades entitlements correctly.</li><li>Admin actions and private data access appear in audit log.</li><li>Account deletion request follows documented retention and legal-hold rules.</li></ul>
+<h3>Browsers and devices</h3>
+<p>Test current Chrome, Edge, Firefox and Safari where available; Android Chrome and iOS Safari; common phone, tablet and desktop breakpoints. Test slow network, empty states, error states and long form content.</p>
+</section>
+
+<section class="card" id="security">
+<div class="eyebrow">16 / Security & legal readiness</div><h2>Minimum safeguards before commercial launch</h2>
+<ul><li>HTTPS everywhere; secure, HTTP-only session cookies where applicable.</li><li>Admin MFA, least privilege, secrets management and periodic access review.</li><li>Database RLS policies and server-side authorization tests.</li><li>Rate limits for OTP, login, profile search, interests, reports and contact requests.</li><li>Validate and scan uploads; enforce file size/type limits; strip EXIF metadata from photos where appropriate.</li><li>Private object storage and short-lived signed URLs for protected photos.</li><li>Backups, restore test, incident response plan and security monitoring.</li><li>Do not collect Aadhaar or other high-risk identity data by default. If identity verification is later introduced, conduct legal/security review and use a specialist provider with explicit consent.</li><li>Provide report/block tools, anti-scam education and escalation process.</li><li>Provide clear privacy notice, terms, community rules, refund policy, grievance contact and data retention policy.</li></ul>
+<div class="callout warning"><b>Legal review required:</b> Before taking payments or collecting real profiles, obtain India-specific legal advice on applicable data protection and IT rules, consumer/e-commerce requirements, payment/tax obligations, matrimonial advertising and grievance handling. This blueprint is a product/technical plan, not legal advice. Confirm the correct legal entity and tax registrations with qualified professionals.</div>
+<h3>Business contact details supplied</h3>
+<table><tr><th>Field</th><th>Value</th></tr><tr><td>Working brand</td><td>SAANJH Matrimony</td></tr><tr><td>Suggested business name</td><td>Saanjh Matchmaking Services (subject to legal-name check)</td></tr><tr><td>Founder / owner</td><td>Sanjai Pingte</td></tr><tr><td>City</td><td>Pune, Maharashtra, India</td></tr><tr><td>Business address</td><td>A304, Pride Greenfield CHS, D P Road, Vishal Nagar, Pimple Nilakh, Pune 411027</td></tr><tr><td>Email</td><td>saanjh_support@gmail.com</td></tr><tr><td>Phone / WhatsApp</td><td>7083304455</td></tr><tr><td>Hours</td><td>Monday–Saturday, 11:00 AM–6:00 PM IST</td></tr><tr><td>Domain / social accounts</td><td>Not yet purchased / not yet created</td></tr></table>
+<p class="small muted">The founder's name and residential/business address should not be displayed as public profile content unless the owner intentionally chooses to publish them. The public contact page can show business contact channels and Pune service location according to the final privacy decision.</p>
+</section>
+
+<section class="card" id="deployment">
+<div class="eyebrow">17 / Deployment plan</div><h2>From local build to production</h2>
+<h3>Before deployment</h3>
+<ol><li>Create GitHub repository and push source code; never commit <code>.env</code>, secrets, private member images or database dumps.</li><li>Create separate development, staging and production backend projects.</li><li>Configure environment variables in the hosting provider's secure dashboard.</li><li>Apply database migrations and RLS policies through version-controlled migration files.</li><li>Configure storage buckets, access policies, backups and retention.</li><li>Configure OTP/SMS/email provider and test templates/delivery.</li><li>Configure payment gateway sandbox, webhook endpoint and signature secret.</li><li>Configure domain DNS, SSL, redirect rules and production callback URLs.</li></ol>
+<h3>Suggested deployment sequence</h3>
+<div class="flow"><div class="step">Git push</div><div class="arrow">→</div><div class="step">Preview build</div><div class="arrow">→</div><div class="step">Automated tests</div><div class="arrow">→</div><div class="step">Staging UAT</div><div class="arrow">→</div><div class="step">Production approval</div><div class="arrow">→</div><div class="step">Monitor</div></div>
+<h3>Go-live checklist</h3>
+<ul class="checklist"><li>Domain purchased and DNS configured.</li><li>Production SSL certificate active and HTTP redirects to HTTPS.</li><li>Privacy Policy, Terms, Refund Policy and grievance details published.</li><li>Production OTP and email delivery verified.</li><li>Payment live credentials configured securely and a controlled test transaction completed.</li><li>Webhook signatures verified and payment reconciliation owner assigned.</li><li>Admin MFA enabled and default/test admin accounts removed.</li><li>Backups enabled and restore procedure tested.</li><li>Monitoring, error alerts and support inbox operational.</li><li>All critical privacy/security tests passed.</li><li>Rollback plan and launch owner confirmed.</li></ul>
+<h3>Operations after launch</h3>
+<p>Review failed OTPs, payment mismatches, suspicious accounts, abuse reports, support response times, profile completion, search-to-interest conversion, interest acceptance, contact-consent conversion, subscription conversion and assisted service fulfilment. Use aggregated analytics and avoid exposing unnecessary personal data in dashboards.</p>
+</section>
+
+<section class="card" id="acceptance">
+<div class="eyebrow">18 / Acceptance checklist</div><h2>Definition of done</h2>
+<p>The first commercial release is ready only when all of the following are true:</p>
+<ul class="checklist"><li>Public pages are polished, responsive, accessible and contain accurate business information.</li><li>Members can register and verify OTP successfully.</li><li>Adult profile owners can create, edit, pause and delete/request deletion of profiles.</li><li>Family delegation is explicit, separate and revocable.</li><li>Search returns only profiles the viewer is permitted to discover.</li><li>Photo blur/private controls work at storage and API level.</li><li>Interest and contact-consent workflows are separate.</li><li>Contact details are never disclosed without mutual explicit approval.</li><li>Plans and entitlements are configurable.</li><li>Payments are verified server-side and reconciled.</li><li>Admin and matchmaker permissions are limited and audited.</li><li>Reports, blocks, support and complaints have an operational workflow.</li><li>Privacy/legal pages are reviewed and published.</li><li>Critical automated tests pass and there are no known critical/high security issues.</li><li>Production backups, monitoring and incident response are in place.</li></ul>
+</section>
+
+<section class="card" id="antigravity">
+<div class="eyebrow">19 / Master Antigravity IDE prompt</div><h2>Copy-ready project instruction</h2>
+<p>Use this as the initial project prompt in Antigravity IDE. Then ask it to execute one phase at a time using the phase plan above.</p>
+<pre>You are the lead product architect, senior full-stack engineer, UI/UX designer, database engineer, QA engineer and DevOps engineer for SAANJH Matrimony.
+
+PROJECT GOAL
+Build a production-minded, premium, privacy-first Indian matrimonial web platform called SAANJH. It serves eligible adults seeking first marriage or remarriage. It supports individual accounts and family-managed adult profiles, profile discovery, mutual interests, consent-based contact exchange, paid memberships and human-assisted matchmaking.
+
+BUSINESS DETAILS
+Brand: SAANJH Matrimony
+Suggested legal/business name: Saanjh Matchmaking Services (working suggestion only; do not represent as legally registered)
+Founder: Sanjai Pingte
+City: Pune, Maharashtra, India
+Address: A304, Pride Greenfield CHS, D P Road, Vishal Nagar, Pimple Nilakh, Pune 411027
+Email: saanjh_support@gmail.com
+Phone/WhatsApp: 7083304455
+Hours: Monday to Saturday, 11 AM to 6 PM IST
+Language: English
+Domain/social accounts: not yet purchased/created
+Image source on this Windows PC: E:\\SP\\Github_L\\Matrimony_Basic
+
+CONFIRMED PRODUCT DECISIONS
+- Audience: all eligible adults, including first marriage and remarriage, across adult age groups.
+- Business model: hybrid; free self-service, paid subscriptions and paid assisted matchmaking.
+- Account verification: OTP for mobile/email. OTP verifies channel control only, not identity or truth of profile details.
+- Payments: online only at launch, through an approved Indian payment gateway.
+- Platform: responsive website first, PWA where practical, backend/API designed for later Android and iOS applications.
+- Discovery: registered members can see limited profile information.
+- Photos: blurred/teaser preview before the required permission; full image reveal only according to member privacy settings and approval.
+- Family management: separate family-manager login; adult profile owner must explicitly approve delegation and can revoke it.
+- Matchmaking: self-service plus dedicated human matchmaker in the higher paid service.
+- Revenue: subscriptions plus assisted matchmaking charges.
+- Privacy: contact details stay private until both members explicitly approve a contact-sharing request. Accepting an interest must never disclose contact information.
+- Contact sharing: reveal only the exact fields both members approve. Store consent evidence and support revocation of future platform access.
+
+DESIGN DIRECTION
+Create an original premium design, not a copy of any reference website. Brand palette: deep burgundy #553C37, warm ivory #F2E9DF, champagne gold #B88C64 and white #FFFFFF. Use elegant serif display headings and accessible sans-serif body typography. Use refined whitespace, authentic Indian adult lifestyle photography, subtle motion, high readability and a mobile-first layout. Suggested hero copy: “Your Story. Your Person. Your SAANJH.” Supporting copy: “Discover genuine connections with a matchmaking experience designed around your preferences and privacy.” CTA: “Create Your Free Profile.” Avoid fake member counts, fake testimonials, fabricated success stories or claims that profiles are identity-verified merely because OTP succeeded.
+
+TECHNICAL DIRECTION
+Prefer Next.js, TypeScript, accessible reusable UI components, PostgreSQL/Supabase or an equivalent secure backend, server-side business logic, secure object storage and a hosted Indian payment gateway. Keep secrets server-side. Use database row-level security (RLS), role-based access control and automated authorization tests. Use separate development, staging and production environments. Keep business rules in a shared service/API layer so future native apps can reuse them.
+
+IMAGE ASSETS
+Inspect E:\\SP\\Github_L\\Matrimony_Basic on this Windows machine. Inventory files, formats, dimensions and sizes. Copy only approved/licensed website images into public/images/ with descriptive names. Organize brand, hero, about, how-it-works, membership, success-stories and placeholders. Optimize images and add alt text. Do not place member photos, private uploads or identity documents in public assets or Git. If the folder is inaccessible, ask the user to copy/upload it; do not invent image paths.
+
+CORE MODULES
+1. Public marketing pages: Home, About, How It Works, Membership, Assisted Matchmaking, FAQs/Safety, Contact and legal pages.
+2. Auth: registration, login, OTP verification, recovery, session management and adult eligibility confirmation.
+3. Profiles: multi-step profile wizard, save/resume, preferences, profile preview, completion meter, hide/pause/delete request.
+4. Family delegation: separate manager account, invitation, adult owner approval, scoped permissions, audit trail and revocation.
+5. Discovery: server-side filters, pagination, preference-based recommendations, shortlist and dismissed profiles.
+6. Interests: send, receive, accept, decline, expiry and notification.
+7. Privacy: limited profile view, blurred/private photos, separate contact-sharing request, explicit mutual approval, exact field release, consent ledger and revocation.
+8. Safety: block, report, moderation queue, support and escalation.
+9. Commerce: configurable Basic, Premium and Elite plans; checkout; verified webhooks; entitlements; expiry; cancellation/refund states; receipts.
+10. Assisted matchmaking: service intake, order, matchmaker assignment, curated suggestions, follow-ups and service completion.
+11. Admin: dashboards, member management, roles, plans, transactions, matchmaker workspace, CMS, reports, audit logs and support.
+12. Notifications: email/SMS and optional WhatsApp only with applicable opt-in; notification previews must not leak private details.
+
+PRIVACY AND SECURITY NON-NEGOTIABLES
+- Never send private fields to the browser unless the current viewer is authorized.
+- Enforce authorization in server code and database RLS; frontend hiding alone is insufficient.
+- Phone, email, exact address and identity documents are private by default.
+- Mutual interest does not equal contact consent.
+- Both parties must approve contact exchange; only the specifically approved fields may be shown.
+- Family manager cannot approve contact sharing for the adult unless the adult has separately and explicitly delegated that exact authority.
+- OTP is not identity verification.
+- Use least-privilege admin/matchmaker roles, MFA for privileged accounts and audit logs.
+- Rate-limit OTP, login, search, interest, report and contact-sharing endpoints.
+- Validate uploads, use private storage for profile images, use short-lived signed URLs and strip EXIF metadata where appropriate.
+- Never expose service-role keys, payment secrets or OTP secrets in client bundles.
+- Do not collect Aadhaar or high-risk identity documents by default.
+- Include account deletion, data correction, consent withdrawal and retention workflows.
+- Obtain India-specific legal review before launch.
+
+DATABASE
+Design normalized PostgreSQL tables for user_accounts, profiles, profile_private, profile_preferences, profile_photos, family_delegations, interests, contact_share_requests, consent_records, blocks_reports, plans, plan_features, orders, payments, subscriptions, matchmaker_cases, recommendations, notifications, support_tickets, audit_logs and CMS content. Use UUIDs, foreign keys, indexes, constraints, migrations and timestamps. Separate private fields from searchable/public profile data.
+
+DEVELOPMENT METHOD
+Do not attempt the entire product in one generation. First inspect the repository and produce a concise implementation plan. Then implement Phase 0 and Phase 1 only. After each phase:
+- list changed files and architectural decisions;
+- run lint, type checks, unit tests and build;
+- fix errors before continuing;
+- provide a manual test checklist;
+- preserve a working application and commit/checkpoint the code.
+Proceed through the phases in the attached SAANJH Complete Development Blueprint: foundation; public UI; auth/onboarding; profiles/privacy; discovery/interests; mutual contact consent; payments/subscriptions; admin/assisted matchmaking; notifications/PWA; QA/UAT/deployment; later native mobile apps.
+
+QUALITY BAR
+The output must be a real working application, not a static mockup. Do not use fake backend success, hardcoded payment success, fake OTP verification, placeholder authorization or client-only privacy. If a third-party provider is not configured, create a clearly marked development adapter and explain what credentials/configuration are required. Never claim a feature is production-ready until its backend, tests and configuration are implemented.
+
+FIRST TASK
+Inspect the local workspace and the image folder. Report the detected project state, available assets and proposed stack. Create the project plan and folder structure. Then implement Phase 0 and Phase 1 only. Do not begin later phases until the first phase builds successfully and the user has reviewed the result.</pre>
+</section>
+
+<section class="card" id="handover">
+<div class="eyebrow">20 / Handover & operations</div><h2>What should be delivered by Antigravity</h2>
+<ul><li>Working source code in GitHub with clean commit history.</li><li>README with exact local setup and deployment instructions.</li><li><code>.env.example</code> containing variable names only, no secrets.</li><li>Database schema and ordered migrations.</li><li>RLS policies and authorization test suite.</li><li>Seed data for fictional test profiles only, clearly marked non-production.</li><li>Admin setup instructions and MFA requirement.</li><li>Payment gateway sandbox/live configuration guide.</li><li>Image asset manifest and licensing notes.</li><li>Test report, known issues, launch checklist and rollback steps.</li><li>Operations guide for profile reports, support, refunds, matchmaker cases and deletion requests.</li></ul>
+<div class="callout good"><b>Recommended first Antigravity session:</b> Open the local project folder, give it the master prompt above, ask it to inspect the image directory, create the repository structure and complete Phase 0 plus the public-facing Phase 1. Review the design before asking it to build authentication or private member data.</div>
+<p><b>Final scope reminder:</b> The HTML document is the implementation blueprint. It does not itself create the website, configure third-party accounts, buy a domain, register the business, or deploy the product. Those steps happen in Antigravity and the relevant provider dashboards.</p>
+</section>
+<div class="footer">SAANJH Matrimony · Complete Development Blueprint · Prepared for Antigravity IDE · Version 1.0</div>
+</main>
+</div>
+</div>
+</body>
+</html>

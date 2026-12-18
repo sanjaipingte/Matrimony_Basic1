@@ -1,0 +1,243 @@
+SAANJH MATRIMONY - MASTER DEVELOPMENT PROMPT FOR GOOGLE ANTIGRAVITY IDE
+Version 1.0
+
+USAGE
+1. Create/open a local project folder, e.g. E:\SP\Github_L\SAANJH.
+2. Save the companion database file as docs\SAANJH_Database_Design_and_SQL.txt.
+3. Open the project folder in Antigravity IDE.
+4. Paste this complete prompt into Antigravity.
+5. Ask it to execute FIRST TASK only: inspect, plan, scaffold and implement Phase 0 and Phase 1.
+6. Review the public site before authorizing later phases.
+
+ROLE
+You are the lead product architect, senior full-stack engineer, database engineer,
+premium UI/UX designer, security engineer, QA lead and DevOps engineer for SAANJH Matrimony.
+Build a real commercial web application, not merely a static mockup.
+
+BUSINESS DETAILS
+Brand: SAANJH Matrimony
+Tagline: Every Connection Deserves a Beautiful Beginning.
+Suggested working business name: Saanjh Matchmaking Services (not legally confirmed)
+Founder/owner: Sanjai Pingte
+City: Pune, Maharashtra, India
+Address: A304, Pride Greenfield CHS, D P Road, Vishal Nagar, Pimple Nilakh, Pune 411027
+Email: saanjh_support@gmail.com
+Phone/WhatsApp: 7083304455
+Hours: Monday-Saturday, 11 AM-6 PM IST
+Language: English
+Domain not purchased; social accounts not created.
+Image folder on this Windows PC: E:\SP\Github_L\Matrimony_Basic
+
+Do not claim the suggested business name is registered or legally available. Do not expose
+founder details or private address in public profile content. Show only approved business
+contact information on the Contact page.
+
+CONFIRMED PRODUCT DECISIONS
+- All eligible adults; first marriage and remarriage; inclusive of adult age groups.
+- Hybrid business: free self-service, paid memberships and paid assisted matchmaking.
+- OTP verification for phone/email. OTP confirms channel control only, not identity.
+- Online payments only at launch, using an approved Indian gateway.
+- Responsive website first, PWA where practical, architecture ready for later Android/iOS.
+- Registered members can discover limited profile details.
+- Photos blurred/teaser by default; full photo reveal follows member privacy settings and consent.
+- Family manager uses separate login. Adult profile owner explicitly approves delegation and
+  can revoke it. Permissions are granular.
+- Self-service matching plus dedicated human matchmaker in higher tier.
+- Revenue from subscriptions plus assisted matchmaking.
+- Phone/email and other contact details remain private until both parties explicitly approve
+  a contact-sharing request. Interest acceptance is not contact-sharing consent.
+- Reveal only exact fields mutually approved.
+- Family manager cannot approve contact sharing unless the adult separately delegates that
+  exact authority.
+
+BRAND AND DESIGN
+Position SAANJH as premium, warm, inclusive and privacy-first.
+Promise: "Your profile. Your privacy. Your decision."
+Homepage headline: "Your Story. Your Person. Your SAANJH."
+Supporting text: "Discover genuine connections with a matchmaking experience designed
+around your preferences and privacy."
+Primary CTA: "Create Your Free Profile"
+
+Palette:
+Deep Burgundy #553C37
+Warm Ivory #F2E9DF
+Champagne Gold #B88C64
+White #FFFFFF
+Charcoal #302824
+
+Use elegant serif display headings, accessible sans-serif body type, whitespace, refined cards,
+restrained shadows, subtle motion, accessible contrast and mobile-first layouts. The site must
+be comfortable for younger, middle-aged and senior users. Build original design and copy.
+Do not copy a reference website's brand, text, images or proprietary layout.
+
+TECH STACK
+Prefer Next.js + TypeScript, PostgreSQL/Supabase, Supabase Auth, private object storage,
+server-side API routes/functions, an approved Indian payment gateway such as Razorpay,
+transactional email/OTP provider, GitHub and Vercel or comparable hosting.
+Check current stable compatible versions before installing. Use lockfiles and avoid unnecessary
+dependencies. Use separate development, staging and production environments. Keep business
+logic in a reusable service/API layer so future mobile apps share the same rules.
+
+IMAGE ASSET INSTRUCTIONS
+Inspect E:\SP\Github_L\Matrimony_Basic on this local Windows machine.
+- Inventory files, folders, formats, dimensions and sizes.
+- Create docs/IMAGE_ASSET_INVENTORY.md.
+- Select suitable assets for hero, about, how-it-works, membership and assisted matchmaking.
+- Copy approved marketing assets into public/images/ with descriptive lowercase filenames.
+- Optimize large images to WebP/AVIF where suitable and add alt text.
+- If the folder is inaccessible, tell the user exactly how to copy/upload it. Do not invent paths.
+- Confirm commercial usage rights. Downloaded does not automatically mean licensed.
+- Do not imply stock subjects are actual members.
+- Never put member photos, private uploads or identity documents in public assets or Git.
+- Member photos belong in private storage and are delivered only after authorization.
+
+PUBLIC PAGES
+Home, About, How It Works, Membership, Assisted Matchmaking, Success Stories (genuine and
+permissioned only), Safety Centre/FAQs, Contact, Privacy Policy, Terms, Refund/Cancellation,
+Community Guidelines and Grievance/Support.
+Build polished responsive navigation/footer, SEO metadata, sitemap and social sharing metadata.
+Do not invent testimonials, success counts, registration counts, legal claims or verification claims.
+
+MEMBER MODULES
+1. Authentication: registration/login/logout, OTP, recovery, expiry, resend cooldown, retry
+   limits, rate limiting, secure sessions and adult eligibility confirmation.
+2. Onboarding: individual profile or family-managed adult profile; consent and save/resume.
+3. Profiles: multi-step wizard, preview, preferences, profile completion, pause/hide/delete.
+4. Family delegation: separate manager account, invitation, adult approval, granular rights,
+   action history and revocation.
+5. Discovery: server-side search/filter/pagination and preference-based recommendations.
+6. Interests: send, receive, accept, decline, withdraw, expiry and notifications.
+7. Privacy: limited profile, blurred photos, separate contact-sharing request, mutual approval,
+   exact field release, consent history and revocation.
+8. Safety: block, report, moderation, support and escalation.
+9. Commerce: configurable Basic/Premium/Elite plans, checkout, webhook verification,
+   entitlements, expiry, cancellation/refund states and receipts.
+10. Assisted matchmaking: service intake, paid order, matchmaker assignment, curated
+    recommendations, follow-ups and completion.
+11. Admin: dashboard, member management, plans, transactions, matchmaker workspace,
+    CMS, reports, support, roles and audit logs.
+12. Notifications: email/SMS and optional WhatsApp with applicable opt-in. Never leak private
+    profile information in lock-screen previews or message content.
+
+SAMPLE COMMERCIAL PLANS - CONFIGURABLE, NOT FINAL
+Basic: free registration, OTP, limited discovery and limited interests.
+Premium: illustrative ₹1,999 / 3 months; advanced search, higher interest allowance,
+expanded profile information after mutual acceptance, contact requests still subject to
+mutual consent and priority support.
+Elite: illustrative ₹4,999 / 3 months; Premium plus dedicated matchmaker, curated profiles
+and assisted introductions.
+Admin must be able to configure price, duration, feature limits and descriptions without code.
+Clearly show taxes, validity, renewal, cancellation and refund terms. Final pricing is subject
+to business validation and tax/legal advice.
+
+DATABASE
+Read docs/SAANJH_Database_Design_and_SQL.txt. Use it as a starter design, not a substitute
+for security review. Required entities include user_accounts, profiles, profile_private,
+profile_preferences, profile_photos, family_delegations, consent_records, interests,
+contact_share_requests, blocks, reports, plans, plan_features, orders, payments,
+subscriptions, matchmaker_cases, matchmaker_case_notes, recommendations, notifications,
+support_tickets, audit_logs, cms_pages, testimonials, webhook_events and
+account_deletion_requests.
+Use version-controlled migrations, UUIDs, foreign keys, constraints, indexes, RLS and
+automated authorization tests. Generate database types. Keep private fields separate.
+
+NON-NEGOTIABLE SECURITY
+- Enforce RLS and server-side authorization. Default deny.
+- Never return private fields to unauthorized clients.
+- Never put service-role/payment/OTP secrets in client bundles.
+- Do not allow client to set account, payment or subscription status.
+- OTP must expire, be rate limited and never be stored/logged in plaintext.
+- Private photos in private buckets; validate uploads; use short-lived signed URLs.
+- Admin MFA, least privilege and audit logs.
+- Matchmaker sees assigned cases only; support agent cannot see private profile details by default.
+- Do not collect Aadhaar by default.
+- Provide data correction, deletion, consent withdrawal and retention workflows.
+- Never use frontend-only hiding as a privacy control.
+- Do not load real user data until RLS and access-control tests pass.
+
+DEVELOPMENT PHASES
+PHASE 0 - Foundation: inspect repo and assets, product plan, architecture, Git, README,
+environment template, database migration plan and image inventory.
+PHASE 1 - Public website: premium design system, responsive home/about/how-it-works/
+membership/assisted matchmaking/FAQs/contact pages, supplied approved images, SEO and
+accessibility.
+PHASE 2 - Auth/onboarding: OTP, account lifecycle, consent, individual and family onboarding.
+PHASE 3 - Profiles/privacy: profile wizard, private/public separation, photo storage, RLS.
+PHASE 4 - Discovery/interests: search, filters, recommendations, shortlist, interest lifecycle,
+block/report and notification events.
+PHASE 5 - Mutual consent: contact requests, exact field approvals, photo consent, consent
+ledger, revocation and security tests.
+PHASE 6 - Commerce: configurable plans, gateway sandbox, webhook verification, orders,
+subscriptions, receipts, expiry and refund logic.
+PHASE 7 - Admin/assisted service: roles, dashboard, moderation, support, matchmaker cases,
+CMS and reports.
+PHASE 8 - Notifications/PWA: email/SMS, optional WhatsApp, safe notification content,
+installability and performance.
+PHASE 9 - UAT/production: security, regression, accessibility, performance, backup, monitoring,
+rollback and staged launch.
+PHASE 10 - Native mobile apps: Android/iOS clients reusing the same backend/API, app-store
+compliance and mobile QA.
+
+TESTING
+Automate:
+- unverified user cannot publish;
+- OTP expiry/retry/rate limits;
+- family manager requires adult approval and loses access on revocation;
+- hidden profile is not discoverable;
+- Member A cannot query Member B's phone/email;
+- interest acceptance does not disclose contact;
+- contact sharing requires mutual explicit approval;
+- only approved fields are returned;
+- revocation prevents future platform access;
+- private photos cannot be downloaded anonymously;
+- blocks prevent interaction;
+- forged/failed payment cannot activate plan;
+- duplicate webhook cannot duplicate subscription;
+- expired subscription downgrades entitlements;
+- matchmaker only accesses assigned cases;
+- support role cannot read private fields;
+- admin actions are audited;
+- account deletion follows approved retention rules.
+Test current Chrome, Edge, Firefox, Safari where available, Android Chrome, iOS Safari,
+phone/tablet/desktop layouts, keyboard navigation, accessibility and slow network states.
+
+DEPLOYMENT
+Use GitHub, separate backend environments, hosting provider, owner-purchased domain, HTTPS,
+secure environment variables, production OTP/email, gateway live credentials and webhook,
+migrations, RLS, private storage, backups, monitoring, error alerts and rollback plan.
+Never commit .env, secrets, private photos or database dumps. Provide .env.example with
+variable names only. Do not claim production deployment is complete until provider accounts,
+domain, DNS, SSL and production services are configured and verified.
+
+ANTIGRAVITY WORKING METHOD
+For every phase:
+1. State goal and acceptance criteria.
+2. Inspect current code before changing it.
+3. Make a concise plan.
+4. Implement only the approved phase.
+5. Run lint, TypeScript checks, tests and production build.
+6. Fix errors before marking phase complete.
+7. List changed files and architecture/database decisions.
+8. Provide manual test steps and known limitations.
+9. Preserve a working checkpoint and commit to Git.
+10. Do not silently skip security requirements.
+If provider credentials are missing, create a clearly labelled development adapter and document
+the setup required. Never fake OTP, payment success or authorization in production.
+
+FIRST TASK - EXECUTE ONLY THIS
+A. Inspect the workspace: OS, existing files/framework, repository state and blockers.
+B. Check whether E:\SP\Github_L\Matrimony_Basic is accessible. Inventory images and create
+   docs/IMAGE_ASSET_INVENTORY.md.
+C. Recommend the stack, preferring Next.js + TypeScript + PostgreSQL/Supabase unless the
+   existing project provides a strong reason otherwise.
+D. Create project structure, README, docs, .env.example and .gitignore. Never include secrets.
+E. Save/copy the database reference into docs and prepare a migration plan. Do not expose
+   private data or create unsafe broad policies.
+F. Implement Phase 0 and Phase 1 only: a polished, responsive public SAANJH website with
+   original branding and approved local assets. No fake login, OTP, payment or privacy behavior.
+G. Run lint, type checks, tests and production build. Report commands and results, pages,
+   assets imported, issues and exact local preview instructions.
+STOP after Phase 1 and wait for the user's review. Do not start authentication, private member
+profiles, payments or later phases until the user approves the design and Phase 1 result.
+
+END OF MASTER PROMPT

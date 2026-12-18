@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* SAANJH Brand Palette */
+  --color-burgundy: #553C37;
+  --color-burgundy-dark: #3E2A26;
+  --color-burgundy-soft: #6F514B;
+  --color-ivory: #F2E9DF;
+  --color-ivory-light: #FAF6F1;
+  --color-ivory-deep: #E5D7C8;
+  --color-gold: #B88C64;
+  --color-gold-dark: #8F6844;
+  --color-gold-light: #D9BC9D;
+  --color-charcoal: #302824;
+  --color-charcoal-muted: #5C504A;
+  --color-white: #FFFFFF;
+
+  /* Typography */
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color: var(--color-charcoal);
+    background-color: var(--color-ivory-light);
+    font-size: 16px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    line-height: 1.68;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+    color: var(--color-burgundy);
+    letter-spacing: -0.01em;
+    line-height: 1.16;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  summary:focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.saanjh-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .saanjh-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+.saanjh-hairline {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(184, 140, 100, 0.45) 50%,
+    transparent 100%
+  );
+  height: 1px;
+}

@@ -1,0 +1,41 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { handleApiError } from "@/lib/http/api-helpers";
+import { getAuthenticatedSessionFromCookies } from "@/services/auth/session";
+import { searchDiscoverableProfiles } from "@/services/discovery/discovery-service";
+
+export async function GET(request: NextRequest) {
+  try {
+    const session = await getAuthenticatedSessionFromCookies();
+    if (!session) {
+      return NextResponse.json(
+        { error: { code: "UNAUTHORIZED", message: "Please sign in first." } },
+        { status: 401 }
+      );
+    }
+
+    const sp = request.nextUrl.searchParams;
+    const rawFilters: Record<string, unknown> = {};
+    for (const key of [
+      "ageMin",
+      "ageMax",
+      "city",
+      "state",
+      "maritalStatus",
+      "motherTongue",
+      "educationLevel",
+      "query",
+      "page",
+      "pageSize",
+    ]) {
+      const val = sp.get(key);
+      if (val !== null && val.trim() !== "") {
+        rawFilters[key] = val;
+      }
+    }
+
+    const result = searchDiscoverableProfiles(session.userId, rawFilters);
+    return NextResponse.json(result, { status: 200 });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
