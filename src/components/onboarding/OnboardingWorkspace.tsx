@@ -337,7 +337,7 @@ export function OnboardingWorkspace({
       {/* Step 1: Mode & Profile Basics */}
       {step === 1 ? (
         <section className="space-y-6 rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8">
-          <h2 className="font-serif text-3xl font-semibold text-burgundy">
+          <h2 className="font-heading text-3xl font-semibold text-burgundy">
             Step 1: Choose Onboarding Mode &amp; Basics
           </h2>
 
@@ -565,7 +565,7 @@ export function OnboardingWorkspace({
       {/* Step 2: Privacy Defaults & Consent */}
       {step === 2 ? (
         <section className="space-y-6 rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8">
-          <h2 className="font-serif text-3xl font-semibold text-burgundy">
+          <h2 className="font-heading text-3xl font-semibold text-burgundy">
             Step 2: Privacy Defaults &amp; Mutual Consent
           </h2>
 
@@ -677,7 +677,7 @@ export function OnboardingWorkspace({
       {/* Step 3: Family Delegation & Granular Rights */}
       {step === 3 ? (
         <section className="space-y-6 rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8">
-          <h2 className="font-serif text-3xl font-semibold text-burgundy">
+          <h2 className="font-heading text-3xl font-semibold text-burgundy">
             Step 3: Family Manager Delegation (Optional)
           </h2>
           <p className="text-sm text-charcoal-muted sm:text-base">
@@ -690,7 +690,7 @@ export function OnboardingWorkspace({
             onSubmit={handleCreateDelegation}
             className="space-y-4 rounded-2xl border border-gold/30 bg-ivory-light/70 p-5"
           >
-            <h3 className="font-serif text-2xl font-semibold text-burgundy">
+            <h3 className="font-heading text-2xl font-semibold text-burgundy">
               {onboardingMode === "individual"
                 ? "Invite a Family Manager"
                 : "Request Delegation From Adult Profile Owner"}
@@ -860,7 +860,7 @@ export function OnboardingWorkspace({
           <div className="space-y-4">
             {ownerDelegations.length > 0 ? (
               <div>
-                <h3 className="font-serif text-2xl font-semibold text-burgundy">
+                <h3 className="font-heading text-2xl font-semibold text-burgundy">
                   Family Managers on Your Profile
                 </h3>
                 <div className="mt-3 space-y-3">
@@ -917,7 +917,7 @@ export function OnboardingWorkspace({
 
             {managerDelegations.length > 0 ? (
               <div>
-                <h3 className="font-serif text-2xl font-semibold text-burgundy">
+                <h3 className="font-heading text-2xl font-semibold text-burgundy">
                   Profiles You Help Manage
                 </h3>
                 <div className="mt-3 space-y-3">
@@ -988,7 +988,7 @@ export function OnboardingWorkspace({
       {/* Step 4: Review, Publish Gate & Consent Ledger */}
       {step === 4 ? (
         <section className="space-y-6 rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8">
-          <h2 className="font-serif text-3xl font-semibold text-burgundy">
+          <h2 className="font-heading text-3xl font-semibold text-burgundy">
             Step 4: Review &amp; Onboarding Readiness
           </h2>
 
@@ -1068,7 +1068,7 @@ export function OnboardingWorkspace({
 
           {/* Consent Ledger */}
           <div className="border-t border-gold/25 pt-6">
-            <h3 className="font-serif text-2xl font-semibold text-burgundy">
+            <h3 className="font-heading text-2xl font-semibold text-burgundy">
               Your Recorded Consent History
             </h3>
             <ul className="mt-3 space-y-2 text-xs text-charcoal-muted sm:text-sm">

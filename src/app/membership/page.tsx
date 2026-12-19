@@ -120,7 +120,7 @@ export default function MembershipPage() {
                 </span>
 
                 <h2
-                  className={`mt-5 font-serif text-3xl font-semibold ${
+                  className={`mt-5 font-heading text-3xl font-semibold ${
                     plan.highlighted ? "text-white" : "text-burgundy"
                   }`}
                 >
@@ -129,7 +129,7 @@ export default function MembershipPage() {
 
                 <div className="mt-3 flex flex-wrap items-baseline gap-2">
                   <span
-                    className={`font-serif text-4xl font-semibold ${
+                    className={`font-display text-4xl font-semibold ${
                       plan.highlighted ? "text-gold-light" : "text-burgundy"
                     }`}
                   >

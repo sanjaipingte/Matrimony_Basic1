@@ -45,7 +45,7 @@ export function PolicyLayout({
 
               {sections.map((section) => (
                 <section key={section.heading} className="space-y-3">
-                  <h2 className="font-serif text-2xl font-semibold text-burgundy sm:text-3xl">
+                  <h2 className="font-heading text-2xl font-semibold text-burgundy sm:text-3xl">
                     {section.heading}
                   </h2>
                   {section.paragraphs.map((paragraph) => (
@@ -69,7 +69,7 @@ export function PolicyLayout({
 
             <aside className="lg:col-span-4">
               <div className="sticky top-28 rounded-3xl border border-gold/30 bg-ivory-light p-6">
-                <h2 className="font-serif text-2xl font-semibold text-burgundy">
+                <h2 className="font-heading text-2xl font-semibold text-burgundy">
                   Policies &amp; Governance
                 </h2>
                 <ul className="mt-4 space-y-2.5 text-sm sm:text-base">

@@ -116,7 +116,7 @@ export default function HowItWorksPage() {
                         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-dark">
                           {step.number}
                         </p>
-                        <h2 className="font-serif text-2xl font-semibold text-burgundy sm:text-3xl">
+                        <h2 className="font-heading text-2xl font-semibold text-burgundy sm:text-3xl">
                           {step.title}
                         </h2>
                       </div>
@@ -153,7 +153,7 @@ export default function HowItWorksPage() {
               <div className="rounded-3xl border border-burgundy/25 bg-burgundy p-6 text-ivory">
                 <div className="flex items-center gap-2.5 text-gold-light">
                   <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <h3 className="font-serif text-2xl font-semibold text-white">
+                  <h3 className="font-heading text-2xl font-semibold text-white">
                     Key Distinction
                   </h3>
                 </div>

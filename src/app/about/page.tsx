@@ -113,7 +113,7 @@ export default function AboutPage() {
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-ivory text-burgundy">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <h3 className="mt-5 font-serif text-2xl font-semibold text-burgundy">
+                  <h3 className="mt-5 font-heading text-2xl font-semibold text-burgundy">
                     {item.title}
                   </h3>
                   <p className="mt-2.5 text-sm text-charcoal-muted sm:text-base leading-relaxed">
@@ -129,7 +129,7 @@ export default function AboutPage() {
       <section className="bg-white py-14 sm:py-18">
         <div className="saanjh-container">
           <div className="rounded-3xl border border-gold/30 bg-ivory-light p-7 sm:p-10">
-            <h2 className="font-serif text-2xl font-semibold text-burgundy sm:text-3xl">
+            <h2 className="font-heading text-2xl font-semibold text-burgundy sm:text-3xl">
               Transparency &amp; Business Disclosure
             </h2>
             <p className="mt-3 text-sm text-charcoal-muted sm:text-base leading-relaxed">

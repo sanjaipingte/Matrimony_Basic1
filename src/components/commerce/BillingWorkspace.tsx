@@ -113,7 +113,7 @@ export function BillingWorkspace({
             <p className="text-xs font-semibold uppercase tracking-wider text-gold-dark">
               Current Active Membership
             </p>
-            <h2 className="mt-1 font-serif text-3xl font-semibold text-burgundy">
+            <h2 className="mt-1 font-heading text-3xl font-semibold text-burgundy">
               {summary.entitlements.planName}
             </h2>
             <p className="mt-1 text-sm text-charcoal-muted">
@@ -182,10 +182,10 @@ export function BillingWorkspace({
               key={plan.planCode}
               className="flex flex-col rounded-3xl border border-gold/35 bg-white p-6 shadow-xs"
             >
-              <h3 className="font-serif text-3xl font-semibold text-burgundy">
+              <h3 className="font-heading text-3xl font-semibold text-burgundy">
                 {plan.planName}
               </h3>
-              <p className="mt-2 font-serif text-3xl font-semibold text-gold-dark">
+              <p className="mt-2 font-display text-3xl font-semibold text-gold-dark">
                 {formatInr(plan.pricePaise)}{" "}
                 <span className="font-sans text-xs font-normal text-charcoal-muted">
                   {plan.durationDays ? `/ ${plan.durationDays} days` : ""}
@@ -244,7 +244,7 @@ export function BillingWorkspace({
       <section className="rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8">
         <div className="flex items-center gap-2 text-burgundy">
           <Receipt className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-          <h2 className="font-serif text-2xl font-semibold">
+          <h2 className="font-heading text-2xl font-semibold">
             Orders &amp; Receipts
           </h2>
         </div>

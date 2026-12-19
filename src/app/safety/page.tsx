@@ -63,7 +63,7 @@ export default function SafetyPage() {
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-burgundy text-gold-light">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <h3 className="mt-4 font-serif text-2xl font-semibold text-burgundy">
+                  <h3 className="mt-4 font-heading text-2xl font-semibold text-burgundy">
                     {tip.title}
                   </h3>
                   <p className="mt-2 text-sm text-charcoal-muted sm:text-base leading-relaxed">
@@ -100,7 +100,7 @@ export default function SafetyPage() {
                   Need Help or Escalation?
                 </span>
               </div>
-              <h2 className="mt-2 font-serif text-3xl font-semibold text-white">
+              <h2 className="mt-2 font-heading text-3xl font-semibold text-white">
                 Our Support &amp; Grievance Desk Is Here to Listen
               </h2>
               <p className="mt-2 text-sm text-ivory/85 sm:text-base">

@@ -66,7 +66,7 @@ export function SupportWorkspace({
         >
           <div className="flex items-center gap-2 text-burgundy">
             <LifeBuoy className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-            <h2 className="font-serif text-3xl font-semibold">
+            <h2 className="font-heading text-3xl font-semibold">
               Open a Support Ticket
             </h2>
           </div>
@@ -150,7 +150,7 @@ export function SupportWorkspace({
         </form>
 
         <div className="rounded-3xl border border-gold/35 bg-white p-6 shadow-xs">
-          <h3 className="font-serif text-2xl font-semibold text-burgundy">
+          <h3 className="font-heading text-2xl font-semibold text-burgundy">
             Your Support Tickets ({tickets.length})
           </h3>
           {tickets.length === 0 ? (
@@ -185,7 +185,7 @@ export function SupportWorkspace({
               className="h-5 w-5 text-gold-dark"
               aria-hidden="true"
             />
-            <h2 className="font-serif text-2xl font-semibold">
+            <h2 className="font-heading text-2xl font-semibold">
               Your Assisted Matchmaking Cases
             </h2>
           </div>

@@ -185,7 +185,7 @@ export function ConsentWorkspace({
 
       {/* Received Contact Requests */}
       <section className="space-y-4 rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8">
-        <h2 className="font-serif text-3xl font-semibold text-burgundy">
+        <h2 className="font-heading text-3xl font-semibold text-burgundy">
           Received Contact-Sharing Requests
         </h2>
         {dashboard.receivedRequests.length === 0 ? (
@@ -203,7 +203,7 @@ export function ConsentWorkspace({
                   className="rounded-2xl border border-gold/30 bg-ivory-light/70 p-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-serif text-2xl font-semibold text-burgundy">
+                    <h3 className="font-heading text-2xl font-semibold text-burgundy">
                       Request from {counterpartyName}
                     </h3>
                     <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold capitalize text-burgundy">
@@ -296,7 +296,7 @@ export function ConsentWorkspace({
 
       {/* Sent Contact Requests & Released Approved Fields */}
       <section className="space-y-4 rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8">
-        <h2 className="font-serif text-3xl font-semibold text-burgundy">
+        <h2 className="font-heading text-3xl font-semibold text-burgundy">
           Sent Contact Requests &amp; Released Fields
         </h2>
         {dashboard.sentRequests.length === 0 ? (
@@ -312,7 +312,7 @@ export function ConsentWorkspace({
                   className="rounded-2xl border border-gold/30 bg-ivory-light/70 p-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-serif text-2xl font-semibold text-burgundy">
+                    <h3 className="font-heading text-2xl font-semibold text-burgundy">
                       To {counterpartyName}
                     </h3>
                     <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold capitalize text-burgundy">
@@ -368,7 +368,7 @@ export function ConsentWorkspace({
       {/* Photo Reveal Grants & Notification Preferences */}
       <div className="grid gap-8 lg:grid-cols-2">
         <section className="rounded-3xl border border-gold/35 bg-white p-6 shadow-xs">
-          <h2 className="font-serif text-2xl font-semibold text-burgundy">
+          <h2 className="font-heading text-2xl font-semibold text-burgundy">
             Active Photo Reveal Permissions
           </h2>
           {dashboard.photoGrants.length === 0 ? (
@@ -409,7 +409,7 @@ export function ConsentWorkspace({
         >
           <div className="flex items-center gap-2 text-burgundy">
             <Bell className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-            <h2 className="font-serif text-2xl font-semibold">
+            <h2 className="font-heading text-2xl font-semibold">
               Privacy-Safe Notification Channels
             </h2>
           </div>
@@ -480,7 +480,7 @@ export function ConsentWorkspace({
       <section className="rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8">
         <div className="flex items-center gap-2 text-burgundy">
           <ShieldCheck className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-          <h2 className="font-serif text-2xl font-semibold">
+          <h2 className="font-heading text-2xl font-semibold">
             Recorded Consent Ledger
           </h2>
         </div>

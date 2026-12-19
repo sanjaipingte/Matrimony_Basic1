@@ -16,7 +16,7 @@ export default function OfflinePage() {
           className="mx-auto h-12 w-12 text-burgundy"
           aria-hidden="true"
         />
-        <h1 className="mt-5 font-serif text-4xl font-semibold text-burgundy">
+        <h1 className="mt-5 font-heading text-4xl font-semibold text-burgundy">
           You Are Currently Offline
         </h1>
         <p className="mx-auto mt-3 max-w-lg text-base text-charcoal-muted">

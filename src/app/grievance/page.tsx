@@ -25,7 +25,7 @@ export default function GrievancePage() {
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
               <article className="rounded-3xl border border-gold/30 bg-ivory-light p-6 sm:p-8">
-                <h2 className="font-serif text-2xl font-semibold text-burgundy sm:text-3xl">
+                <h2 className="font-heading text-2xl font-semibold text-burgundy sm:text-3xl">
                   What You Can Escalate Here
                 </h2>
                 <ul className="mt-4 list-disc space-y-2.5 pl-5 text-base text-charcoal">
@@ -49,7 +49,7 @@ export default function GrievancePage() {
               </article>
 
               <article className="rounded-3xl border border-gold/30 bg-white p-6 sm:p-8 shadow-2xs">
-                <h2 className="font-serif text-2xl font-semibold text-burgundy sm:text-3xl">
+                <h2 className="font-heading text-2xl font-semibold text-burgundy sm:text-3xl">
                   Target Response Commitment
                 </h2>
                 <dl className="mt-4 space-y-4 text-sm sm:text-base">
@@ -83,7 +83,7 @@ export default function GrievancePage() {
                     Grievance &amp; Support Desk
                   </span>
                 </div>
-                <h2 className="mt-2 font-serif text-3xl font-semibold text-white">
+                <h2 className="mt-2 font-heading text-3xl font-semibold text-white">
                   Direct Escalation Channels
                 </h2>
                 <dl className="mt-6 space-y-4 text-sm text-ivory/90">

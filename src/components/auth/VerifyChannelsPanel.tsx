@@ -142,7 +142,7 @@ export function VerifyChannelsPanel({
               )}
             </span>
             <div>
-              <h2 className="font-serif text-2xl font-semibold text-burgundy">
+              <h2 className="font-heading text-2xl font-semibold text-burgundy">
                 {label}
               </h2>
               <p className="text-sm text-charcoal-muted">{targetDisplay}</p>
@@ -283,7 +283,7 @@ export function VerifyChannelsPanel({
           <p className="text-xs font-semibold uppercase tracking-wider text-gold-dark">
             Account Lifecycle Status
           </p>
-          <p className="mt-1 font-serif text-2xl font-semibold text-burgundy">
+          <p className="mt-1 font-heading text-2xl font-semibold text-burgundy">
             {isActive ? "Active (Channel Verified)" : "Pending Verification"}
           </p>
         </div>

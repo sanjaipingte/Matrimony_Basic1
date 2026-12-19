@@ -249,7 +249,7 @@ export function AdminConsole({
             <p className="text-xs font-semibold uppercase tracking-wider text-gold-dark">
               {stat.label}
             </p>
-            <p className="mt-1 font-serif text-3xl font-semibold text-burgundy">
+            <p className="mt-1 font-heading text-3xl font-semibold text-burgundy">
               {stat.value}
             </p>
           </div>
@@ -280,7 +280,7 @@ export function AdminConsole({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-burgundy">
               <KeyRound className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-              <h2 className="font-serif text-2xl font-semibold">
+              <h2 className="font-heading text-2xl font-semibold">
                 Super Admin MFA Step-Up
               </h2>
             </div>
@@ -340,7 +340,7 @@ export function AdminConsole({
       {/* Configurable Plans (Super Admin) */}
       {isSuperAdmin ? (
         <section className="rounded-3xl border border-gold/35 bg-white p-6">
-          <h2 className="font-serif text-2xl font-semibold text-burgundy">
+          <h2 className="font-heading text-2xl font-semibold text-burgundy">
             Configurable Commercial Plans (No Code Deploy Required)
           </h2>
           <div className="mt-4 grid gap-4 md:grid-cols-3">
@@ -384,7 +384,7 @@ export function AdminConsole({
       <div className="grid gap-8 lg:grid-cols-2">
         {isModerator ? (
           <section className="rounded-3xl border border-gold/35 bg-white p-6">
-            <h2 className="font-serif text-2xl font-semibold text-burgundy">
+            <h2 className="font-heading text-2xl font-semibold text-burgundy">
               Moderation Queue ({overview.reports.length})
             </h2>
             {overview.reports.length === 0 ? (
@@ -434,7 +434,7 @@ export function AdminConsole({
 
         {isSupport ? (
           <section className="rounded-3xl border border-gold/35 bg-white p-6">
-            <h2 className="font-serif text-2xl font-semibold text-burgundy">
+            <h2 className="font-heading text-2xl font-semibold text-burgundy">
               Support Desk Queue ({overview.tickets.length})
             </h2>
             <p className="mt-1 text-xs text-charcoal-muted">
@@ -482,7 +482,7 @@ export function AdminConsole({
       {/* Matchmaker Assigned Cases */}
       {isMatchmaker ? (
         <section className="rounded-3xl border border-gold/35 bg-white p-6">
-          <h2 className="font-serif text-2xl font-semibold text-burgundy">
+          <h2 className="font-heading text-2xl font-semibold text-burgundy">
             Scoped Matchmaker Cases ({overview.matchmakerCases.length})
           </h2>
           {overview.matchmakerCases.length === 0 ? (
@@ -536,7 +536,7 @@ export function AdminConsole({
         <section className="rounded-3xl border border-gold/35 bg-white p-6">
           <div className="flex items-center gap-2 text-burgundy">
             <ShieldCheck className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-            <h2 className="font-serif text-2xl font-semibold">
+            <h2 className="font-heading text-2xl font-semibold">
               Recent Audit Log Trail (No Secrets Logged)
             </h2>
           </div>

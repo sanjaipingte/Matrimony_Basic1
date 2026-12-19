@@ -95,7 +95,7 @@ export function Header() {
         >
           <BrandMark size={38} />
           <span className="flex flex-col">
-            <span className="font-serif text-2xl font-semibold tracking-wide text-burgundy leading-none">
+            <span className="font-display text-2xl font-semibold tracking-wide text-burgundy leading-none">
               {SITE_CONFIG.shortName}
             </span>
             <span className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.22em] text-gold-dark">

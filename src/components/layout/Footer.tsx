@@ -13,7 +13,7 @@ export function Footer() {
             <Link href="/" className="inline-flex items-center gap-3">
               <BrandMark size={40} className="ring-1 ring-gold/50 rounded-2xl" />
               <span className="flex flex-col">
-                <span className="font-serif text-2xl font-semibold tracking-wide text-white leading-none">
+                <span className="font-display text-2xl font-semibold tracking-wide text-white leading-none">
                   {SITE_CONFIG.shortName}
                 </span>
                 <span className="mt-0.5 text-[11px] font-medium uppercase tracking-[0.22em] text-gold-light">
@@ -21,7 +21,7 @@ export function Footer() {
                 </span>
               </span>
             </Link>
-            <p className="mt-4 font-serif text-xl text-ivory">
+            <p className="mt-4 font-display text-xl text-ivory">
               {SITE_CONFIG.tagline}
             </p>
             <p className="mt-2 text-sm text-ivory/85 leading-relaxed">

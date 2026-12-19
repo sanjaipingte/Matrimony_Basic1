@@ -551,7 +551,7 @@ export function ProfileWizard({
           className="space-y-6 rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8"
         >
           <div>
-            <h2 className="font-serif text-3xl font-semibold text-burgundy">
+            <h2 className="font-heading text-3xl font-semibold text-burgundy">
               Limited Searchable Profile
             </h2>
             <p className="mt-1 text-sm text-charcoal-muted">
@@ -1016,7 +1016,7 @@ export function ProfileWizard({
           onSubmit={handleSavePreferences}
           className="space-y-6 rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8"
         >
-          <h2 className="font-serif text-3xl font-semibold text-burgundy">
+          <h2 className="font-heading text-3xl font-semibold text-burgundy">
             Partner Preferences
           </h2>
 
@@ -1182,7 +1182,7 @@ export function ProfileWizard({
       {activeTab === "photos" ? (
         <section className="space-y-6 rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8">
           <div>
-            <h2 className="font-serif text-3xl font-semibold text-burgundy">
+            <h2 className="font-heading text-3xl font-semibold text-burgundy">
               Private Photo Storage
             </h2>
             <p className="mt-1 text-sm text-charcoal-muted">
@@ -1321,7 +1321,7 @@ export function ProfileWizard({
           <section className="space-y-5 rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8 lg:col-span-6">
             <div className="flex items-center gap-2 text-burgundy">
               <Eye className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-              <h2 className="font-serif text-3xl font-semibold">
+              <h2 className="font-heading text-3xl font-semibold">
                 Exact Limited Member Preview
               </h2>
             </div>
@@ -1349,7 +1349,7 @@ export function ProfileWizard({
                   <p className="text-xs font-semibold uppercase tracking-wider text-gold-dark">
                     {bundle.limitedPreview.profileCode}
                   </p>
-                  <h3 className="font-serif text-2xl font-semibold text-burgundy">
+                  <h3 className="font-heading text-2xl font-semibold text-burgundy">
                     {bundle.limitedPreview.displayName},{" "}
                     {bundle.limitedPreview.ageYears} yrs
                   </h3>
@@ -1379,7 +1379,7 @@ export function ProfileWizard({
           <section className="space-y-6 lg:col-span-6">
             {/* Lifecycle Controls */}
             <div className="rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-7">
-              <h2 className="font-serif text-2xl font-semibold text-burgundy">
+              <h2 className="font-heading text-2xl font-semibold text-burgundy">
                 Publish, Pause or Hide Profile
               </h2>
               {!isOwner ? (
@@ -1437,7 +1437,7 @@ export function ProfileWizard({
               <div className="rounded-3xl border border-burgundy/25 bg-ivory p-6">
                 <div className="flex items-center gap-2 text-burgundy">
                   <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-                  <h2 className="font-serif text-2xl font-semibold">
+                  <h2 className="font-heading text-2xl font-semibold">
                     Account Deletion &amp; Retention Workflow
                   </h2>
                 </div>

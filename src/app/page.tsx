@@ -90,7 +90,7 @@ export default function HomePage() {
                 {SITE_CONFIG.promise}
               </div>
 
-              <h1 className="mt-6 font-serif text-4xl font-semibold tracking-tight text-burgundy sm:text-5xl lg:text-6xl">
+              <h1 className="mt-6 font-heading text-4xl font-semibold tracking-tight text-burgundy sm:text-5xl lg:text-6xl">
                 {SITE_CONFIG.homepageHeadline}
               </h1>
 
@@ -98,7 +98,7 @@ export default function HomePage() {
                 {SITE_CONFIG.homepageSubheadline}
               </p>
 
-              <p className="mt-3 font-serif text-xl italic text-burgundy-soft">
+              <p className="mt-3 font-display text-xl italic text-burgundy-soft">
                 {SITE_CONFIG.tagline}
               </p>
 
@@ -197,7 +197,7 @@ export default function HomePage() {
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-burgundy text-gold-light">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <h3 className="mt-5 font-serif text-2xl font-semibold text-burgundy">
+                  <h3 className="mt-5 font-heading text-2xl font-semibold text-burgundy">
                     {pillar.title}
                   </h3>
                   <p className="mt-2.5 text-sm text-charcoal-muted sm:text-base leading-relaxed">
@@ -234,7 +234,7 @@ export default function HomePage() {
                 <div className="rounded-2xl border border-gold/30 bg-white p-5">
                   <div className="flex items-center gap-2.5 text-burgundy">
                     <UserCheck className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-                    <h3 className="font-serif text-xl font-semibold">
+                    <h3 className="font-heading text-xl font-semibold">
                       Individual Profiles
                     </h3>
                   </div>
@@ -247,7 +247,7 @@ export default function HomePage() {
                 <div className="rounded-2xl border border-gold/30 bg-white p-5">
                   <div className="flex items-center gap-2.5 text-burgundy">
                     <HeartHandshake className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-                    <h3 className="font-serif text-xl font-semibold">
+                    <h3 className="font-heading text-xl font-semibold">
                       Family-Managed With Consent
                     </h3>
                   </div>
@@ -289,10 +289,10 @@ export default function HomePage() {
                 key={item.step}
                 className="relative flex flex-col rounded-2xl border border-gold/25 bg-ivory-light/60 p-6"
               >
-                <span className="font-serif text-4xl font-semibold text-gold">
+                <span className="font-display text-4xl font-semibold text-gold">
                   {item.step}
                 </span>
-                <h3 className="mt-3 font-serif text-2xl font-semibold text-burgundy">
+                <h3 className="mt-3 font-heading text-2xl font-semibold text-burgundy">
                   {item.title}
                 </h3>
                 <p className="mt-2.5 text-sm text-charcoal-muted sm:text-base">
@@ -344,7 +344,7 @@ export default function HomePage() {
                 </div>
 
                 <h3
-                  className={`mt-5 font-serif text-3xl font-semibold ${
+                  className={`mt-5 font-heading text-3xl font-semibold ${
                     plan.highlighted ? "text-white" : "text-burgundy"
                   }`}
                 >
@@ -353,7 +353,7 @@ export default function HomePage() {
 
                 <div className="mt-3 flex items-baseline gap-2">
                   <span
-                    className={`font-serif text-4xl font-semibold ${
+                    className={`font-display text-4xl font-semibold ${
                       plan.highlighted ? "text-gold-light" : "text-burgundy"
                     }`}
                   >
@@ -423,7 +423,7 @@ export default function HomePage() {
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-dark">
                 SAANJH Elite — Assisted Matchmaking
               </p>
-              <h2 className="mt-3 font-serif text-3xl font-semibold text-burgundy sm:text-4xl">
+              <h2 className="mt-3 font-heading text-3xl font-semibold text-burgundy sm:text-4xl">
                 Prefer a Dedicated Human Matchmaker?
               </h2>
               <p className="mt-4 text-base text-charcoal sm:text-lg leading-relaxed">
@@ -454,7 +454,7 @@ export default function HomePage() {
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold-light">
             {SITE_CONFIG.promise}
           </p>
-          <h2 className="mx-auto mt-3 max-w-2xl font-serif text-3xl font-semibold text-white sm:text-5xl">
+          <h2 className="mx-auto mt-3 max-w-2xl font-display text-3xl font-semibold text-white sm:text-5xl">
             {SITE_CONFIG.tagline}
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base text-ivory/85 sm:text-lg">

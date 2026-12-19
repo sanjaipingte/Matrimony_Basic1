@@ -49,7 +49,7 @@ export default function GetStartedPage() {
               <div className="rounded-3xl border border-gold/40 bg-ivory p-6 sm:p-8">
                 <div className="flex items-center gap-2.5 text-burgundy">
                   <ShieldCheck className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-                  <h2 className="font-serif text-2xl font-semibold sm:text-3xl">
+                  <h2 className="font-heading text-2xl font-semibold sm:text-3xl">
                     What Free Profile Registration Will Include
                   </h2>
                 </div>
@@ -69,7 +69,7 @@ export default function GetStartedPage() {
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="rounded-2xl border border-gold/30 bg-ivory-light/70 p-6">
                   <Lock className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-                  <h3 className="mt-3 font-serif text-2xl font-semibold text-burgundy">
+                  <h3 className="mt-3 font-heading text-2xl font-semibold text-burgundy">
                     Joining for Yourself
                   </h3>
                   <p className="mt-2 text-sm text-charcoal-muted sm:text-base">
@@ -81,7 +81,7 @@ export default function GetStartedPage() {
 
                 <div className="rounded-2xl border border-gold/30 bg-ivory-light/70 p-6">
                   <Users className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-                  <h3 className="mt-3 font-serif text-2xl font-semibold text-burgundy">
+                  <h3 className="mt-3 font-heading text-2xl font-semibold text-burgundy">
                     Helping an Adult Family Member
                   </h3>
                   <p className="mt-2 text-sm text-charcoal-muted sm:text-base">
@@ -93,7 +93,7 @@ export default function GetStartedPage() {
               </div>
 
               <div className="rounded-3xl border border-burgundy/25 bg-burgundy p-7 text-ivory">
-                <h2 className="font-serif text-2xl font-semibold text-white sm:text-3xl">
+                <h2 className="font-heading text-2xl font-semibold text-white sm:text-3xl">
                   Want to Be Notified When Registration Opens?
                 </h2>
                 <p className="mt-2 text-sm text-ivory/85 sm:text-base">

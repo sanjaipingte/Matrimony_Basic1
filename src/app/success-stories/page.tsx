@@ -45,7 +45,7 @@ export default function SuccessStoriesPage() {
                 Zero Fabricated Testimonials
               </div>
 
-              <h2 className="font-serif text-3xl font-semibold text-burgundy sm:text-4xl">
+              <h2 className="font-heading text-3xl font-semibold text-burgundy sm:text-4xl">
                 Our Founding Stories Are Yet to Be Written — By Real People
               </h2>
 
@@ -57,7 +57,7 @@ export default function SuccessStoriesPage() {
               </p>
 
               <div className="rounded-3xl border border-gold/30 bg-ivory-light p-6">
-                <h3 className="flex items-center gap-2 font-serif text-2xl font-semibold text-burgundy">
+                <h3 className="flex items-center gap-2 font-heading text-2xl font-semibold text-burgundy">
                   <HeartHandshake
                     className="h-5 w-5 text-gold-dark"
                     aria-hidden="true"

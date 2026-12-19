@@ -264,7 +264,7 @@ export function DiscoveryWorkspace({
                 </span>
               ) : null}
             </div>
-            <h3 className="mt-1 font-serif text-2xl font-semibold text-burgundy">
+            <h3 className="mt-1 font-heading text-2xl font-semibold text-burgundy">
               {p.displayName}, {p.ageYears} yrs
             </h3>
             <p className="text-sm text-charcoal-muted">
@@ -459,7 +459,7 @@ export function DiscoveryWorkspace({
           onSubmit={handleSubmitReport}
           className="space-y-4 rounded-3xl border border-burgundy/35 bg-ivory p-6"
         >
-          <h2 className="font-serif text-2xl font-semibold text-burgundy">
+          <h2 className="font-heading text-2xl font-semibold text-burgundy">
             Submit Confidential Safety Report
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -597,7 +597,7 @@ export function DiscoveryWorkspace({
 
           {results.length === 0 ? (
             <div className="rounded-3xl border border-gold/30 bg-white p-10 text-center">
-              <p className="font-serif text-2xl font-semibold text-burgundy">
+              <p className="font-heading text-2xl font-semibold text-burgundy">
                 No Matching Published Profiles Found
               </p>
               <p className="mt-2 text-sm text-charcoal-muted">
@@ -641,7 +641,7 @@ export function DiscoveryWorkspace({
       {tab === "recommendations" ? (
         recommendations.length === 0 ? (
           <div className="rounded-3xl border border-gold/30 bg-white p-10 text-center">
-            <p className="font-serif text-2xl font-semibold text-burgundy">
+            <p className="font-heading text-2xl font-semibold text-burgundy">
               No Recommendations Available Yet
             </p>
             <p className="mt-2 text-sm text-charcoal-muted">
@@ -665,7 +665,7 @@ export function DiscoveryWorkspace({
       {tab === "shortlist" ? (
         shortlist.length === 0 ? (
           <div className="rounded-3xl border border-gold/30 bg-white p-10 text-center">
-            <p className="font-serif text-2xl font-semibold text-burgundy">
+            <p className="font-heading text-2xl font-semibold text-burgundy">
               Your Shortlist Is Empty
             </p>
             <p className="mt-2 text-sm text-charcoal-muted">

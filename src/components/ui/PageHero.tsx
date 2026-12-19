@@ -24,7 +24,7 @@ export function PageHero({
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-gold-dark">
             {eyebrow}
           </p>
-          <h1 className="font-serif text-4xl font-semibold text-burgundy sm:text-5xl">
+          <h1 className="font-heading text-4xl font-semibold text-burgundy sm:text-5xl">
             {title}
           </h1>
           <p className="mt-5 text-base text-charcoal sm:text-lg leading-relaxed">

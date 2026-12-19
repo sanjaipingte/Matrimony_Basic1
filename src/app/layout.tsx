@@ -1,22 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, Nunito, Open_Sans } from "next/font/google";
 import "./globals.css";
 import { SITE_CONFIG } from "@/config/site";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { PwaRegistrar } from "@/components/pwa/PwaRegistrar";
 
-const cormorant = Cormorant_Garamond({
+// Self-hosted Google Font fallbacks paired with Congenial, Verdana Pro, and Aptos Body
+const congenialFallback = Nunito({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-cormorant",
+  style: ["normal", "italic"],
+  variable: "--font-congenial-fallback",
   display: "swap",
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
+const verdanaProFallback = Open_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-jakarta",
+  variable: "--font-verdana-fallback",
+  display: "swap",
+});
+
+const aptosBodyFallback = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-aptos-fallback",
   display: "swap",
 });
 
@@ -74,7 +83,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${cormorant.variable} ${plusJakarta.variable}`}
+      className={`${congenialFallback.variable} ${verdanaProFallback.variable} ${aptosBodyFallback.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-ivory-light text-charcoal">
         <a

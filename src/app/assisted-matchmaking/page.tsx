@@ -95,7 +95,7 @@ export default function AssistedMatchmakingPage() {
                         <Icon className="h-5 w-5" aria-hidden="true" />
                       </div>
                       <div>
-                        <h3 className="font-serif text-xl font-semibold text-burgundy sm:text-2xl">
+                        <h3 className="font-heading text-xl font-semibold text-burgundy sm:text-2xl">
                           {item.title}
                         </h3>
                         <p className="mt-1.5 text-sm text-charcoal-muted sm:text-base">
@@ -119,7 +119,7 @@ export default function AssistedMatchmakingPage() {
               <div className="rounded-3xl border border-gold/35 bg-ivory p-6">
                 <div className="flex items-center gap-2 text-burgundy">
                   <Lock className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-                  <h3 className="font-serif text-2xl font-semibold">
+                  <h3 className="font-heading text-2xl font-semibold">
                     Illustrative Tier Overview
                   </h3>
                 </div>

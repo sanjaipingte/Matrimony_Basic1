@@ -235,7 +235,7 @@ export function InterestsWorkspace({
               {counterparty?.profileCode ?? "Member"} ·{" "}
               {direction === "received" ? "Received Interest" : "Sent Interest"}
             </p>
-            <h3 className="mt-1 font-serif text-2xl font-semibold text-burgundy">
+            <h3 className="mt-1 font-heading text-2xl font-semibold text-burgundy">
               {counterparty
                 ? `${counterparty.displayName}, ${counterparty.ageYears} yrs`
                 : "SAANJH Member"}

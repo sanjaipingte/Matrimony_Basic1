@@ -39,7 +39,7 @@ export default async function RegisterPage({
               <div className="rounded-3xl border border-gold/30 bg-white p-6">
                 <div className="flex items-center gap-2 text-burgundy">
                   <ShieldCheck className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-                  <h2 className="font-serif text-2xl font-semibold">
+                  <h2 className="font-heading text-2xl font-semibold">
                     What Happens Next
                   </h2>
                 </div>

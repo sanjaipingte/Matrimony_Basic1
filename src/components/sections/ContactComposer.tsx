@@ -46,7 +46,7 @@ export function ContactComposer() {
 
   return (
     <div className="rounded-3xl border border-gold/30 bg-white p-6 shadow-sm sm:p-8">
-      <h2 className="font-serif text-2xl font-semibold text-burgundy sm:text-3xl">
+      <h2 className="font-heading text-2xl font-semibold text-burgundy sm:text-3xl">
         Draft a Direct Support Message
       </h2>
       <p className="mt-2 text-sm text-charcoal-muted sm:text-base">

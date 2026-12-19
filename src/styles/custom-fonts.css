@@ -1,0 +1,104 @@
+/*
+ * Self-hosted @font-face slots for SAANJH Matrimony brand typography:
+ *   - Congenial    (Brand wordmark, taglines & display accents)
+ *   - Verdana Pro  (Page & section headings h1–h4)
+ *   - Aptos Body   (Body copy, navigation, forms & UI)
+ *
+ * By default, the CSS stacks in src/app/globals.css resolve locally installed
+ * "Congenial", "Verdana Pro", and "Aptos Body" / "Aptos" fonts first, and fall
+ * back cleanly to self-hosted Google Fonts (Nunito, Verdana / Open Sans, Inter)
+ * so there are zero missing-file 404 requests.
+ *
+ * Once you place your licensed .woff2 files in /public/fonts/, uncomment the
+ * matching @font-face rules below (see public/fonts/README.md for details).
+ */
+
+/*
+@font-face {
+  font-family: "Congenial";
+  src: local("Congenial"), url("/fonts/Congenial-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Congenial";
+  src: local("Congenial Italic"), url("/fonts/Congenial-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Congenial";
+  src: local("Congenial SemiBold"), url("/fonts/Congenial-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Congenial";
+  src: local("Congenial Bold"), url("/fonts/Congenial-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Verdana Pro";
+  src: local("Verdana Pro"), url("/fonts/VerdanaPro-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Verdana Pro";
+  src: local("Verdana Pro SemiBold"), url("/fonts/VerdanaPro-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Verdana Pro";
+  src: local("Verdana Pro Bold"), url("/fonts/VerdanaPro-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Aptos Body";
+  src: local("Aptos"), local("Aptos Body"), url("/fonts/AptosBody-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Aptos Body";
+  src: local("Aptos Medium"), local("Aptos Body Medium"), url("/fonts/AptosBody-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Aptos Body";
+  src: local("Aptos SemiBold"), local("Aptos Body SemiBold"), url("/fonts/AptosBody-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Aptos Body";
+  src: local("Aptos Bold"), local("Aptos Body Bold"), url("/fonts/AptosBody-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+*/

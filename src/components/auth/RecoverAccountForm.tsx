@@ -91,7 +91,7 @@ export function RecoverAccountForm() {
           className="mx-auto h-10 w-10 text-burgundy"
           aria-hidden="true"
         />
-        <h2 className="mt-4 font-serif text-3xl font-semibold text-burgundy">
+        <h2 className="mt-4 font-heading text-3xl font-semibold text-burgundy">
           Password Reset Complete
         </h2>
         <p className="mt-2 text-base text-charcoal-muted">{successMessage}</p>

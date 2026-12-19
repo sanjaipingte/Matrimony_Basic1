@@ -26,7 +26,7 @@ export default function ContactPage() {
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-5">
               <div className="rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8">
-                <h2 className="font-serif text-2xl font-semibold text-burgundy sm:text-3xl">
+                <h2 className="font-heading text-2xl font-semibold text-burgundy sm:text-3xl">
                   Approved Business Contact
                 </h2>
                 <p className="mt-2 text-sm text-charcoal-muted">
