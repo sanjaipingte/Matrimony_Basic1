@@ -70,8 +70,19 @@ export interface SignedPhotoSummary {
 const DELETION_RETENTION_DAYS = 30;
 
 function generateProfileCode(): string {
-  const num = crypto.randomInt(100000, 999999);
-  return `SNJ-${num}`;
+  const store = getStore();
+  const existingCodes = new Set(
+    Object.values(store.profiles)
+      .map((p) => p.profileCode)
+      .filter((c): c is string => Boolean(c))
+  );
+  for (let attempt = 0; attempt < 25; attempt += 1) {
+    const candidate = `SNJ-${crypto.randomInt(100000, 999999)}`;
+    if (!existingCodes.has(candidate)) {
+      return candidate;
+    }
+  }
+  return `SNJ-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
 }
 
 function appendAudit(
@@ -676,6 +687,19 @@ export function changeProfileLifecycle(
   const nowIso = new Date().toISOString();
 
   if (action === "publish" || action === "resume") {
+    // QA-03: Suspended, deletion-requested, or deleted profiles cannot self-publish back to discovery
+    if (
+      profile.profileStatus === "suspended" ||
+      profile.profileStatus === "deletion_requested" ||
+      profile.profileStatus === "deleted"
+    ) {
+      throw new AppServiceError(
+        `Profiles in '${profile.profileStatus}' status cannot be self-published. Please contact SAANJH Support.`,
+        403,
+        "PROFILE_LIFECYCLE_LOCKED"
+      );
+    }
+
     const isVerified =
       owner.accountStatus === "active" &&
       (owner.emailVerified || owner.phoneVerified);
@@ -951,6 +975,26 @@ export function authorizeAndFetchPrivatePhoto(params: {
   );
 
   if (params.variant === "original") {
+    // QA-11: Enforce photo approval + viewer/owner/profile eligibility for third-party original access
+    if (!isOwner && !isAuthorizedManager) {
+      if (photo.photoStatus !== "approved") {
+        throw new AppServiceError("Photo not available.", 404, "PHOTO_NOT_AVAILABLE");
+      }
+      const viewer = store.userAccounts[viewerId];
+      const owner = store.userAccounts[profile.ownerUserId];
+      if (!viewer || viewer.accountStatus !== "active") {
+        throw new AppServiceError("Verified member account required.", 403, "FORBIDDEN");
+      }
+      if (
+        !owner ||
+        owner.accountStatus !== "active" ||
+        profile.profileStatus !== "published" ||
+        !profile.discoverable
+      ) {
+        throw new AppServiceError("Photo not available.", 404, "PHOTO_NOT_AVAILABLE");
+      }
+    }
+
     // Original unblurred photo requires owner, photo-delegated manager, OR explicit Phase 5 photo reveal consent
     const viewerProfile = Object.values(store.profiles).find(
       (p) => p.ownerUserId === viewerId
@@ -974,9 +1018,16 @@ export function authorizeAndFetchPrivatePhoto(params: {
 
   // Blurred teaser preview authorization
   if (!isOwner && !isAuthorizedManager) {
+    if (photo.photoStatus !== "approved") {
+      throw new AppServiceError("Photo not available.", 404, "PHOTO_NOT_AVAILABLE");
+    }
     const viewer = store.userAccounts[viewerId];
+    const owner = store.userAccounts[profile.ownerUserId];
     if (!viewer || viewer.accountStatus !== "active") {
       throw new AppServiceError("Verified member account required.", 403, "FORBIDDEN");
+    }
+    if (!owner || owner.accountStatus !== "active") {
+      throw new AppServiceError("Photo not available.", 404, "PHOTO_NOT_AVAILABLE");
     }
     const viewerProfile = Object.values(store.profiles).find(
       (p) => p.ownerUserId === viewerId
@@ -1028,6 +1079,22 @@ export function requestAccountDeletion(
     throw new AppServiceError("Account not found.", 404, "ACCOUNT_NOT_FOUND");
   }
 
+  // QA-03: Prevent duplicate active deletion requests
+  const existingDeletion = Object.values(store.accountDeletionRequests).find(
+    (d) =>
+      d.userId === actorUserId &&
+      (d.status === "requested" ||
+        d.status === "under_review" ||
+        d.status === "scheduled")
+  );
+  if (existingDeletion) {
+    throw new AppServiceError(
+      "An account deletion request is already scheduled for this account.",
+      409,
+      "DELETION_ALREADY_SCHEDULED"
+    );
+  }
+
   const nowIso = new Date(nowMs).toISOString();
   const scheduledFor = new Date(
     nowMs + DELETION_RETENTION_DAYS * 24 * 60 * 60 * 1000
@@ -1053,6 +1120,32 @@ export function requestAccountDeletion(
           canSendInterests: false,
           canApproveContactSharing: false,
         };
+      }
+    }
+
+    // QA-03: Immediately revoke active contact-share requests and photo-reveal grants
+    for (const req of Object.values(store.contactShareRequests)) {
+      if (
+        (req.requesterProfileId === profile.id ||
+          req.recipientProfileId === profile.id) &&
+        (req.status === "pending" ||
+          req.status === "approved" ||
+          req.status === "partially_approved")
+      ) {
+        req.status = "revoked";
+        req.approvedFields = [];
+        req.revokedAt = nowIso;
+      }
+    }
+
+    for (const grant of Object.values(store.photoRevealGrants)) {
+      if (
+        (grant.ownerProfileId === profile.id ||
+          grant.viewerProfileId === profile.id) &&
+        grant.status === "active"
+      ) {
+        grant.status = "revoked";
+        grant.revokedAt = nowIso;
       }
     }
   }

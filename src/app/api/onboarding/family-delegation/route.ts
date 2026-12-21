@@ -6,6 +6,7 @@ import {
 } from "@/lib/http/api-helpers";
 import { createFamilyDelegation } from "@/services/auth/auth-service";
 import { getAuthenticatedSessionFromCookies } from "@/services/auth/session";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function POST(request: NextRequest) {
   try {
@@ -22,6 +23,7 @@ export async function POST(request: NextRequest) {
       body,
       getClientIp(request)
     );
+    await flushStoreToPostgres();
     return NextResponse.json({ delegation }, { status: 201 });
   } catch (error) {
     return handleApiError(error);

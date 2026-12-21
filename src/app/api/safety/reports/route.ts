@@ -6,6 +6,7 @@ import {
 } from "@/lib/http/api-helpers";
 import { getAuthenticatedSessionFromCookies } from "@/services/auth/session";
 import { submitSafetyReport } from "@/services/discovery/discovery-service";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,6 +19,7 @@ export async function POST(request: NextRequest) {
     }
     const body = await parseJsonBody(request);
     const report = submitSafetyReport(session.userId, body, getClientIp(request));
+    await flushStoreToPostgres();
     return NextResponse.json({ report }, { status: 201 });
   } catch (error) {
     return handleApiError(error);

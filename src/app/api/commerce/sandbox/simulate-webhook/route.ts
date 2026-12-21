@@ -15,7 +15,10 @@ import {
   computeGatewayWebhookSignature,
   processPaymentWebhook,
 } from "@/services/commerce/commerce-service";
-import { getStore } from "@/services/persistence/dev-store";
+import {
+  flushStoreToPostgres,
+  getStore,
+} from "@/services/persistence/dev-store";
 
 const simulateSchema = z
   .object({
@@ -88,6 +91,7 @@ export async function POST(request: NextRequest) {
       ip: getClientIp(request),
     });
 
+    await flushStoreToPostgres();
     return NextResponse.json(
       {
         adapterMode: "sandbox_dev",

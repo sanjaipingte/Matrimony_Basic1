@@ -9,6 +9,7 @@ import {
   saveOnboardingProgress,
 } from "@/services/auth/auth-service";
 import { getAuthenticatedSessionFromCookies } from "@/services/auth/session";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function GET() {
   try {
@@ -41,6 +42,7 @@ export async function PUT(request: NextRequest) {
       body,
       getClientIp(request)
     );
+    await flushStoreToPostgres();
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
     return handleApiError(error);

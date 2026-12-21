@@ -9,6 +9,7 @@ import {
   removeProfilePhoto,
   updateProfilePhotoSettings,
 } from "@/services/profiles/profile-service";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function PATCH(
   request: NextRequest,
@@ -30,6 +31,7 @@ export async function PATCH(
       body,
       getClientIp(request)
     );
+    await flushStoreToPostgres();
     return NextResponse.json({ photo }, { status: 200 });
   } catch (error) {
     return handleApiError(error);
@@ -50,6 +52,7 @@ export async function DELETE(
     }
     const { id } = await context.params;
     removeProfilePhoto(session.userId, id, getClientIp(request));
+    await flushStoreToPostgres();
     return NextResponse.json({ removed: true }, { status: 200 });
   } catch (error) {
     return handleApiError(error);

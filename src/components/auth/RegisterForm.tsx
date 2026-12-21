@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Lock, ShieldCheck, UserCheck, Users } from "lucide-react";
+import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
 import type { OnboardingMode } from "@/types/database";
 
 interface RegisterFormProps {
@@ -47,11 +48,11 @@ export function RegisterForm({ initialMode = "individual" }: RegisterFormProps) 
           acceptedPrivacy,
         }),
       });
-      const payload = (await res.json()) as {
+      const payload = await safeParseJson<{
         error?: { message?: string };
-      };
+      }>(res);
       if (!res.ok) {
-        setError(payload.error?.message || "Could not complete registration.");
+        setError(extractApiError(payload, "Could not complete registration."));
         return;
       }
       router.push("/verify");

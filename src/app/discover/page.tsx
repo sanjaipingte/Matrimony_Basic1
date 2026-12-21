@@ -80,7 +80,7 @@ export default async function DiscoverPage() {
   return (
     <>
       <PageHero
-        eyebrow="Phase 4 — Mindful Discovery"
+        eyebrow="Mindful Discovery"
         title="Discover Compatible Profiles With Privacy First"
         description="Every result shows only limited searchable fields, calculated age, and blurred teaser photos. Hidden, paused, or blocked profiles never appear."
       />

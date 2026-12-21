@@ -9,6 +9,7 @@ import {
   listShortlistedProfiles,
   toggleShortlist,
 } from "@/services/discovery/discovery-service";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function GET() {
   try {
@@ -23,6 +24,8 @@ export async function GET() {
     return NextResponse.json({ items }, { status: 200 });
   } catch (error) {
     return handleApiError(error);
+  } finally {
+    await flushStoreToPostgres().catch(() => undefined);
   }
 }
 
@@ -37,6 +40,7 @@ export async function POST(request: NextRequest) {
     }
     const body = await parseJsonBody(request);
     const result = toggleShortlist(session.userId, body, getClientIp(request));
+    await flushStoreToPostgres();
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
     return handleApiError(error);

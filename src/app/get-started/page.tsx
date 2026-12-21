@@ -8,9 +8,9 @@ import { EditorialImage } from "@/components/ui/EditorialImage";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 
 export const metadata: Metadata = {
-  title: "Create Your Free Profile — Onboarding Preview",
+  title: "Create Your Free Profile",
   description:
-    "See how SAANJH Matrimony adult registration, OTP channel verification, and family-managed onboarding will work when member onboarding opens in Phase 2.",
+    "Begin your free SAANJH Matrimony adult registration, OTP channel verification, and optional family-managed onboarding.",
 };
 
 const ONBOARDING_CHECKLIST = [
@@ -25,7 +25,7 @@ export default function GetStartedPage() {
   return (
     <>
       <PageHero
-        eyebrow="Phase 2 — Registration & Onboarding Active"
+        eyebrow="Registration & Onboarding"
         title="Choose How You Would Like to Begin"
         description="Start your free adult account or create a separate family manager login. OTP channel verification, versioned consent logging, save-and-resume onboarding, and revocable family delegation are ready."
       >
@@ -50,7 +50,7 @@ export default function GetStartedPage() {
                 <div className="flex items-center gap-2.5 text-burgundy">
                   <ShieldCheck className="h-5 w-5 text-gold-dark" aria-hidden="true" />
                   <h2 className="font-heading text-2xl font-semibold sm:text-3xl">
-                    What Free Profile Registration Will Include
+                    What Free Profile Registration Includes
                   </h2>
                 </div>
                 <ul className="mt-5 space-y-3 text-sm text-charcoal sm:text-base">
@@ -94,15 +94,16 @@ export default function GetStartedPage() {
 
               <div className="rounded-3xl border border-burgundy/25 bg-burgundy p-7 text-ivory">
                 <h2 className="font-heading text-2xl font-semibold text-white sm:text-3xl">
-                  Want to Be Notified When Registration Opens?
+                  Have Questions Before Creating Your Account?
                 </h2>
                 <p className="mt-2 text-sm text-ivory/85 sm:text-base">
                   Write directly to our Pune support desk via email or WhatsApp
-                  — we never collect sensitive documents during pre-launch.
+                  — we never ask for Aadhaar or sensitive documents during
+                  registration.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <ButtonLink
-                    href={`mailto:${SITE_CONFIG.contact.email}?subject=${encodeURIComponent("SAANJH Matrimony — Notify Me When Registration Opens")}`}
+                    href={`mailto:${SITE_CONFIG.contact.email}?subject=${encodeURIComponent("SAANJH Matrimony — Registration Question")}`}
                     variant="secondary"
                   >
                     <Mail className="h-4 w-4" aria-hidden="true" />

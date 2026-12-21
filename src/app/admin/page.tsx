@@ -6,7 +6,10 @@ import { ShieldAlert } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { AdminConsole } from "@/components/admin/AdminConsole";
 import { getAuthenticatedSessionFromCookies } from "@/services/auth/session";
-import { getAdminDashboardOverview } from "@/services/admin/admin-service";
+import {
+  getAdminDashboardOverview,
+  isSessionAdminMfaVerified,
+} from "@/services/admin/admin-service";
 import { listConfigurablePlans } from "@/services/commerce/commerce-service";
 import { AppServiceError } from "@/services/auth/crypto";
 
@@ -53,9 +56,12 @@ export default async function AdminPage() {
               />
               <div>
                 <p className="text-base text-charcoal">
-                  Only verified staff holding <code>super_admin</code>,{" "}
-                  <code>moderator</code>, <code>matchmaker</code>, or{" "}
-                  <code>support_agent</code> roles may view operations queues.
+                  Only verified staff holding{" "}
+                  <code className="rounded bg-ivory px-1.5 py-0.5 text-sm">super_admin</code>,{" "}
+                  <code className="rounded bg-ivory px-1.5 py-0.5 text-sm">moderator</code>,{" "}
+                  <code className="rounded bg-ivory px-1.5 py-0.5 text-sm">matchmaker</code>, or{" "}
+                  <code className="rounded bg-ivory px-1.5 py-0.5 text-sm">support_agent</code>{" "}
+                  roles may view operations queues.
                 </p>
                 <Link
                   href="/profile"
@@ -72,18 +78,23 @@ export default async function AdminPage() {
   }
 
   const plans = listConfigurablePlans(true);
+  const initialMfaVerified = isSessionAdminMfaVerified(session.sessionId);
 
   return (
     <>
       <PageHero
-        eyebrow="Phase 7 — Role-Scoped Operations Console"
+        eyebrow="Role-Scoped Operations Console"
         title="SAANJH Operations, Moderation &amp; Matchmaking"
         description={`Active staff roles: ${overview.roles.join(", ")}. Matchmakers see assigned cases only; support agents cannot read private contact vaults; privileged changes are audit-logged.`}
       />
 
       <section className="bg-ivory-light py-12 sm:py-16">
         <div className="saanjh-container">
-          <AdminConsole initialOverview={overview} initialPlans={plans} />
+          <AdminConsole
+            initialOverview={overview}
+            initialPlans={plans}
+            initialMfaVerified={initialMfaVerified}
+          />
         </div>
       </section>
     </>

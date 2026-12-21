@@ -1,5 +1,15 @@
 const SENSITIVE_KEY_PATTERN =
-  /password|otp|code|secret|token|authorization|cookie|signature|phone|email|address|aadhaar|cvv/i;
+  /password|otp|secret|token|authorization|cookie|signature|phone|mobile|email|address|aadhaar|cvv|dob|dateOfBirth|legalName/i;
+
+function sanitizeValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeValue(item));
+  }
+  if (value && typeof value === "object") {
+    return redactSensitiveMetadata(value as Record<string, unknown>);
+  }
+  return value;
+}
 
 export function redactSensitiveMetadata(
   input: Record<string, unknown>
@@ -8,12 +18,8 @@ export function redactSensitiveMetadata(
   for (const [key, value] of Object.entries(input)) {
     if (SENSITIVE_KEY_PATTERN.test(key)) {
       sanitized[key] = "[REDACTED]";
-    } else if (value && typeof value === "object" && !Array.isArray(value)) {
-      sanitized[key] = redactSensitiveMetadata(
-        value as Record<string, unknown>
-      );
     } else {
-      sanitized[key] = value;
+      sanitized[key] = sanitizeValue(value);
     }
   }
   return sanitized;

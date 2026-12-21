@@ -9,6 +9,7 @@ import {
   getEditableProfileBundle,
   updateProfileBasics,
 } from "@/services/profiles/profile-service";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,6 +26,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(bundle, { status: 200 });
   } catch (error) {
     return handleApiError(error);
+  } finally {
+    await flushStoreToPostgres().catch(() => undefined);
   }
 }
 
@@ -46,6 +49,7 @@ export async function PUT(request: NextRequest) {
       targetProfileId,
       getClientIp(request)
     );
+    await flushStoreToPostgres();
     return NextResponse.json({ profile }, { status: 200 });
   } catch (error) {
     return handleApiError(error);

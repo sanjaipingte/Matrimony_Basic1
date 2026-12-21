@@ -6,6 +6,7 @@ import {
 } from "@/lib/http/api-helpers";
 import { getAuthenticatedSessionFromCookies } from "@/services/auth/session";
 import { updateProfilePrivateDetails } from "@/services/profiles/profile-service";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function PUT(request: NextRequest) {
   try {
@@ -25,6 +26,7 @@ export async function PUT(request: NextRequest) {
       targetProfileId,
       getClientIp(request)
     );
+    await flushStoreToPostgres();
     return NextResponse.json({ privateDetails }, { status: 200 });
   } catch (error) {
     return handleApiError(error);

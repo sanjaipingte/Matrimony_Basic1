@@ -2,7 +2,11 @@ import crypto from "node:crypto";
 import { cookies, headers } from "next/headers";
 import type { NextResponse } from "next/server";
 import { signPayload, verifySignedPayload } from "@/services/auth/crypto";
-import { getStore, persistStore } from "@/services/persistence/dev-store";
+import {
+  ensureStoreHydrated,
+  getStore,
+  persistStore,
+} from "@/services/persistence/dev-store";
 
 export const SESSION_COOKIE_NAME = "saanjh_session";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -85,6 +89,16 @@ export function validateSessionToken(
     return null;
   }
 
+  // QA-02: Suspended or closed accounts must immediately lose session access across all APIs
+  const account = store.userAccounts[parsed.uid];
+  if (
+    !account ||
+    account.accountStatus === "suspended" ||
+    account.accountStatus === "closed"
+  ) {
+    return null;
+  }
+
   return { sessionId: parsed.sid, userId: parsed.uid };
 }
 
@@ -148,6 +162,7 @@ export async function getAuthenticatedSessionFromCookies(): Promise<{
   sessionId: string;
   userId: string;
 } | null> {
+  await ensureStoreHydrated();
   try {
     const headerStore = await headers();
     const authHeader = headerStore.get("authorization");
@@ -172,6 +187,7 @@ export async function getAuthenticatedSessionFromCookies(): Promise<{
 export async function getAuthenticatedSessionFromRequest(
   authorizationHeader?: string | null
 ): Promise<{ sessionId: string; userId: string } | null> {
+  await ensureStoreHydrated();
   if (authorizationHeader && authorizationHeader.startsWith("Bearer ")) {
     const token = authorizationHeader.slice("Bearer ".length).trim();
     return validateSessionToken(token);

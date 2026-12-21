@@ -6,6 +6,7 @@ import {
 } from "@/lib/http/api-helpers";
 import { getAuthenticatedSessionFromCookies } from "@/services/auth/session";
 import { decideContactShareRequest } from "@/services/consent/consent-service";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function PATCH(
   request: NextRequest,
@@ -27,8 +28,11 @@ export async function PATCH(
       body,
       getClientIp(request)
     );
+    await flushStoreToPostgres();
     return NextResponse.json({ contactRequest }, { status: 200 });
   } catch (error) {
     return handleApiError(error);
+  } finally {
+    await flushStoreToPostgres().catch(() => undefined);
   }
 }

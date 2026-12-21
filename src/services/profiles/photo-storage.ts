@@ -31,7 +31,7 @@ function isTestEnv(): boolean {
 function assertPrivateStorageAllowed(): void {
   if (!isDevAdapterAllowed()) {
     throw new AppServiceError(
-      "Private object storage (Supabase Storage) is not configured for production.",
+      "Cloud private photo storage integration is currently pending and not yet enabled in production.",
       503,
       "PRIVATE_STORAGE_NOT_CONFIGURED"
     );
@@ -40,8 +40,9 @@ function assertPrivateStorageAllowed(): void {
 
 function resolveSafePrivatePath(relativeKey: string): string {
   const normalized = path.normalize(relativeKey).replace(/^(\.\.(\/|\\|$))+/, "");
+  const rootWithSep = path.resolve(PRIVATE_STORAGE_ROOT) + path.sep;
   const fullPath = path.resolve(PRIVATE_STORAGE_ROOT, normalized);
-  if (!fullPath.startsWith(path.resolve(PRIVATE_STORAGE_ROOT))) {
+  if (!fullPath.startsWith(rootWithSep)) {
     throw new AppServiceError("Invalid storage key.", 400, "INVALID_STORAGE_KEY");
   }
   return fullPath;
@@ -80,10 +81,11 @@ export async function processAndStorePrivatePhoto(params: {
     );
   }
 
-  // Validate real image structure via sharp (rejects spoofed MIME / SVG / scripts)
+  // Validate real image structure via sharp (rejects spoofed MIME / SVG / pixel bombs)
+  const sharpOpts = { limitInputPixels: 25_000_000 };
   let metadata: SharpMetadata;
   try {
-    metadata = await sharp(params.buffer).metadata();
+    metadata = await sharp(params.buffer, sharpOpts).metadata();
   } catch {
     throw new AppServiceError(
       "Uploaded file is not a valid JPEG, PNG, or WebP image.",
@@ -106,7 +108,7 @@ export async function processAndStorePrivatePhoto(params: {
   }
 
   // Re-encode original cleanly to strip EXIF/GPS metadata for member privacy
-  const cleanOriginal = await sharp(params.buffer)
+  const cleanOriginal = await sharp(params.buffer, sharpOpts)
     .rotate()
     .resize({ width: 1200, height: 1500, fit: "inside", withoutEnlargement: true })
     .webp({ quality: 84 })

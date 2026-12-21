@@ -11,6 +11,7 @@ import {
   verifyAdminMfaStepUp,
 } from "@/services/admin/admin-service";
 import { AppServiceError } from "@/services/auth/crypto";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 const mfaActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("issue") }).strict(),
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
         session.userId,
         getClientIp(request)
       );
+      await flushStoreToPostgres();
       return NextResponse.json(challenge, { status: 200 });
     }
 
@@ -58,8 +60,11 @@ export async function POST(request: NextRequest) {
       code: parsed.data.code,
       ip: getClientIp(request),
     });
+    await flushStoreToPostgres();
     return NextResponse.json(verified, { status: 200 });
   } catch (error) {
     return handleApiError(error);
+  } finally {
+    await flushStoreToPostgres().catch(() => undefined);
   }
 }

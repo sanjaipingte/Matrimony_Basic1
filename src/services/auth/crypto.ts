@@ -76,6 +76,15 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(expectedBuf, derivedBuf);
 }
 
+const SHA256_HEX_REGEX = /^[a-f0-9]{64}$/i;
+
+// Constant-time dummy scrypt hash used when an email does not exist during login
+// to prevent timing side-channels from enumerating registered accounts.
+const DUMMY_PASSWORD_SALT = "00000000000000000000000000000000";
+
+export function runDummyPasswordCheck(password: string): void {
+  crypto.scryptSync(password || "dummy-password", DUMMY_PASSWORD_SALT, 64);
+}
 export function generateNumericOtp(): string {
   return String(crypto.randomInt(100000, 1000000));
 }
@@ -92,6 +101,9 @@ export function verifyOtpHmac(
   code: string,
   expectedHmac: string
 ): boolean {
+  if (!SHA256_HEX_REGEX.test(expectedHmac)) {
+    return false;
+  }
   const computed = computeOtpHmac(challengeId, code);
   const a = Buffer.from(computed, "hex");
   const b = Buffer.from(expectedHmac, "hex");
@@ -121,6 +133,9 @@ export function verifySignedPayload(
   payload: string,
   signatureHex: string
 ): boolean {
+  if (!SHA256_HEX_REGEX.test(signatureHex)) {
+    return false;
+  }
   const expected = signPayload(payload);
   const a = Buffer.from(expected, "hex");
   const b = Buffer.from(signatureHex, "hex");

@@ -5,6 +5,10 @@ import {
   parseJsonBody,
 } from "@/lib/http/api-helpers";
 import { loginAccount } from "@/services/auth/auth-service";
+import {
+  ensureStoreHydrated,
+  flushStoreToPostgres,
+} from "@/services/persistence/dev-store";
 
 /**
  * Native Mobile (Android/iOS) login endpoint reusing the exact same server-side
@@ -12,8 +16,10 @@ import { loginAccount } from "@/services/auth/auth-service";
  */
 export async function POST(request: NextRequest) {
   try {
+    await ensureStoreHydrated();
     const body = await parseJsonBody(request);
     const { account, sessionCookie } = loginAccount(body, getClientIp(request));
+    await flushStoreToPostgres();
     return NextResponse.json(
       {
         account,

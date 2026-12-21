@@ -42,7 +42,8 @@ export type OtpChannel = "email" | "phone";
 export type OtpPurpose =
   | "verify_email"
   | "verify_phone"
-  | "password_recovery";
+  | "password_recovery"
+  | "admin_mfa";
 
 export type OnboardingMode = "individual" | "family_manager";
 

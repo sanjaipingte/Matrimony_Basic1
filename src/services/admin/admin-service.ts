@@ -168,6 +168,8 @@ export function grantStaffRoleInternal(
   return next;
 }
 
+const ADMIN_MFA_TTL_MS = 30 * 60 * 1000; // 30-minute step-up TTL (QA-08)
+
 // --- Admin MFA Step-Up ---
 export async function issueAdminMfaOtp(
   adminUserId: string,
@@ -176,7 +178,7 @@ export async function issueAdminMfaOtp(
   requireAnyRole(adminUserId, ["super_admin", "moderator"]);
   return issueOtpChallenge({
     userId: adminUserId,
-    rawInput: { channel: "email", purpose: "verify_email" },
+    rawInput: { channel: "email", purpose: "admin_mfa" },
     ip,
   });
 }
@@ -194,7 +196,7 @@ export function verifyAdminMfaStepUp(params: {
     rawInput: {
       challengeId: params.challengeId,
       channel: "email",
-      purpose: "verify_email",
+      purpose: "admin_mfa",
       code: params.code,
     },
     ip: params.ip,
@@ -214,12 +216,29 @@ export function verifyAdminMfaStepUp(params: {
   return { mfaVerified: true };
 }
 
-export function requireAdminMfa(adminUserId: string, sessionId: string): void {
-  requireAnyRole(adminUserId, ["super_admin"]);
+export function isSessionAdminMfaVerified(
+  sessionId: string,
+  nowMs: number = Date.now()
+): boolean {
   const store = getStore();
-  if (!store.adminMfaVerifiedSessions[sessionId]) {
+  const verifiedAt = store.adminMfaVerifiedSessions[sessionId];
+  if (!verifiedAt) return false;
+  const verMs = Date.parse(verifiedAt);
+  if (!Number.isFinite(verMs) || verMs + ADMIN_MFA_TTL_MS < nowMs) {
+    return false;
+  }
+  return true;
+}
+
+export function requireAdminMfa(
+  adminUserId: string,
+  sessionId: string,
+  nowMs: number = Date.now()
+): void {
+  requireAnyRole(adminUserId, ["super_admin", "moderator"]);
+  if (!isSessionAdminMfaVerified(sessionId, nowMs)) {
     throw new AppServiceError(
-      "Admin MFA verification is required before performing privileged configuration actions.",
+      "Admin MFA verification is required (or expired after 30 minutes) before performing privileged configuration actions.",
       403,
       "ADMIN_MFA_REQUIRED"
     );
@@ -386,11 +405,40 @@ export function addMatchmakerCaseNote(
     );
   }
 
-  if (
-    parsed.data.curatedProfileId &&
-    !mc.curatedProfileIds.includes(parsed.data.curatedProfileId)
-  ) {
-    mc.curatedProfileIds.push(parsed.data.curatedProfileId);
+  if (parsed.data.curatedProfileId) {
+    // QA-27: Validate curated profile exists, is published/discoverable, is not self, and is not blocked
+    const curated = store.profiles[parsed.data.curatedProfileId];
+    if (!curated || curated.profileStatus !== "published" || !curated.discoverable) {
+      throw new AppServiceError(
+        "Curated profile must exist and be published & discoverable.",
+        400,
+        "INVALID_CURATED_PROFILE"
+      );
+    }
+    if (curated.id === mc.customerProfileId) {
+      throw new AppServiceError(
+        "Cannot recommend a customer's own profile.",
+        400,
+        "SELF_RECOMMENDATION_INVALID"
+      );
+    }
+    const isBlocked = Object.values(store.blocks).some(
+      (b) =>
+        (b.blockerProfileId === mc.customerProfileId &&
+          b.blockedProfileId === curated.id) ||
+        (b.blockerProfileId === curated.id &&
+          b.blockedProfileId === mc.customerProfileId)
+    );
+    if (isBlocked) {
+      throw new AppServiceError(
+        "Cannot curate a profile that has an active block with this customer.",
+        403,
+        "BLOCKED_INTERACTION"
+      );
+    }
+    if (!mc.curatedProfileIds.includes(curated.id)) {
+      mc.curatedProfileIds.push(curated.id);
+    }
   }
   mc.status = mc.status === "assigned" ? "in_progress" : mc.status;
   mc.updatedAt = new Date().toISOString();

@@ -31,6 +31,7 @@ import {
   hashPassword,
   isDevAdapterAllowed,
   maskChannelTarget,
+  runDummyPasswordCheck,
   verifyOtpHmac,
   verifyPassword,
 } from "@/services/auth/crypto";
@@ -42,6 +43,7 @@ import {
   revokeServerSession,
 } from "@/services/auth/session";
 import { getStore, persistStore } from "@/services/persistence/dev-store";
+import { isPostgresConfigured } from "@/services/persistence/postgres-client";
 
 export const OTP_CONFIG = {
   ttlMs: 5 * 60 * 1000, // 5 minutes
@@ -62,7 +64,7 @@ export interface SafeAccountSummary {
   roles: UserRoleCode[];
   termsVersion: string;
   privacyVersion: string;
-  adapterMode: "development" | "supabase";
+  adapterMode: "postgresql" | "development" | "supabase";
 }
 
 function appendAudit(
@@ -123,7 +125,11 @@ function toSafeAccount(
     roles,
     termsVersion: account.termsVersion,
     privacyVersion: account.privacyVersion,
-    adapterMode: isDevAdapterAllowed() ? "development" : "supabase",
+    adapterMode: isPostgresConfigured()
+      ? "postgresql"
+      : isDevAdapterAllowed()
+        ? "development"
+        : "supabase",
   };
 }
 
@@ -265,15 +271,8 @@ export function registerAccount(
     updatedAt: nowIso,
   };
 
-  // Link any pre-existing family delegation invitations addressed to this email
-  for (const delegation of Object.values(store.familyDelegations)) {
-    if (
-      delegation.managerEmail.toLowerCase() === data.email.toLowerCase() &&
-      !delegation.managerUserId
-    ) {
-      delegation.managerUserId = userId;
-    }
-  }
+  // QA-13: Do NOT link pre-existing family delegation invites before email OTP verification.
+  // Pending invitations addressed to this email are linked inside verifyOtpChallenge() once email control is proven.
 
   appendConsent(userId, profileId, "terms_of_service", CONSENT_VERSIONS.terms, "granted", {
     channel: "registration",
@@ -322,7 +321,23 @@ export function loginAccount(
   }
 
   const { email, password } = parsed.data;
-  const rl = checkRateLimit(`login:${email}`, 8, 15 * 60 * 1000, nowMs);
+  const ipHash = hashIpAddress(ip) ?? "local";
+  // QA-09: Rate-limit by both IP (blocks spraying) and (IP + email) (prevents targeted remote lockout DoS)
+  const ipRl = checkRateLimit(`login:ip:${ipHash}`, 30, 15 * 60 * 1000, nowMs);
+  if (!ipRl.allowed) {
+    throw new AppServiceError(
+      `Too many sign-in attempts from this network. Please wait ${ipRl.retryAfterSeconds} seconds.`,
+      429,
+      "RATE_LIMITED",
+      { retryAfterSeconds: ipRl.retryAfterSeconds }
+    );
+  }
+  const rl = checkRateLimit(
+    `login:${ipHash}:${email}`,
+    8,
+    15 * 60 * 1000,
+    nowMs
+  );
   if (!rl.allowed) {
     throw new AppServiceError(
       `Too many sign-in attempts. Please wait ${rl.retryAfterSeconds} seconds.`,
@@ -333,7 +348,16 @@ export function loginAccount(
   }
 
   const account = findUserByEmail(email);
-  if (!account || !verifyPassword(password, account.passwordHash)) {
+  if (!account) {
+    // Constant-time dummy scrypt work prevents timing side-channel email enumeration
+    runDummyPasswordCheck(password);
+    throw new AppServiceError(
+      "Invalid email or password.",
+      401,
+      "INVALID_CREDENTIALS"
+    );
+  }
+  if (!verifyPassword(password, account.passwordHash)) {
     throw new AppServiceError(
       "Invalid email or password.",
       401,
@@ -667,11 +691,29 @@ export function verifyOtpChallenge(params: {
   challenge.consumedAt = nowIso;
 
   let accountSummary: SafeAccountSummary | undefined;
-  if (challenge.userId && purpose !== "password_recovery") {
+  if (
+    challenge.userId &&
+    purpose !== "password_recovery" &&
+    purpose !== "admin_mfa"
+  ) {
     const account = store.userAccounts[challenge.userId];
     if (account) {
       if (channel === "email") {
         account.emailVerified = true;
+        // QA-13: Link pending family delegation invitations ONLY after email ownership is verified via OTP
+        for (const delegation of Object.values(store.familyDelegations)) {
+          if (
+            delegation.managerEmail.toLowerCase() ===
+              account.email.toLowerCase() &&
+            !delegation.managerUserId &&
+            delegation.status === "invited"
+          ) {
+            delegation.managerUserId = account.userId;
+            if (delegation.ownerApprovedAt) {
+              delegation.status = "active";
+            }
+          }
+        }
       } else {
         account.phoneVerified = true;
       }
@@ -709,6 +751,17 @@ export async function requestAccountRecovery(
   ip?: string | null,
   nowMs: number = Date.now()
 ) {
+  const ipHash = hashIpAddress(ip) ?? "local";
+  const ipRl = checkRateLimit(`recovery:ip:${ipHash}`, 10, 15 * 60 * 1000, nowMs);
+  if (!ipRl.allowed) {
+    throw new AppServiceError(
+      `Too many recovery requests. Please wait ${ipRl.retryAfterSeconds} seconds.`,
+      429,
+      "RATE_LIMITED",
+      { retryAfterSeconds: ipRl.retryAfterSeconds }
+    );
+  }
+
   const parsed = recoveryRequestSchema.safeParse(rawInput);
   if (!parsed.success) {
     throw new AppServiceError(
@@ -735,6 +788,22 @@ export function resetAccountPassword(
   ip?: string | null,
   nowMs: number = Date.now()
 ): { reset: true; message: string } {
+  const ipHash = hashIpAddress(ip) ?? "local";
+  const ipRl = checkRateLimit(
+    `recovery_reset:ip:${ipHash}`,
+    15,
+    15 * 60 * 1000,
+    nowMs
+  );
+  if (!ipRl.allowed) {
+    throw new AppServiceError(
+      `Too many password reset attempts. Please wait ${ipRl.retryAfterSeconds} seconds.`,
+      429,
+      "RATE_LIMITED",
+      { retryAfterSeconds: ipRl.retryAfterSeconds }
+    );
+  }
+
   const parsed = recoveryResetSchema.safeParse(rawInput);
   if (!parsed.success) {
     throw new AppServiceError(
@@ -937,9 +1006,11 @@ export function saveOnboardingProgress(
           "CONSENT_REQUIRED"
         );
       }
-      // In Phase 2, verified onboarding moves draft to pending_review (Phase 3 handles full profile publication & private photos)
-      profile.profileStatus = "pending_review";
-      profile.discoverable = false;
+      // QA-33: Never downgrade an already-published profile back to pending_review / hidden
+      if (profile.profileStatus === "draft") {
+        profile.profileStatus = "pending_review";
+        profile.discoverable = false;
+      }
     }
   }
 
@@ -1219,6 +1290,13 @@ export function updateFamilyDelegation(
         "DELEGATION_REVOKED"
       );
     }
+    if (delegation.status === "declined" || delegation.status === "expired") {
+      throw new AppServiceError(
+        "Declined or expired delegations cannot be reactivated; create a fresh invitation instead.",
+        400,
+        "DELEGATION_INACTIVE"
+      );
+    }
 
     if (permissions) {
       const wantsContact = permissions.canApproveContactSharing;
@@ -1235,7 +1313,8 @@ export function updateFamilyDelegation(
       };
     }
 
-    delegation.status = "active";
+    // QA-13: Keep status as "invited" until the invited manager has a linked user account
+    delegation.status = delegation.managerUserId ? "active" : "invited";
     delegation.ownerApprovedAt = delegation.ownerApprovedAt ?? nowIso;
 
     appendConsent(
@@ -1299,6 +1378,15 @@ export function canManagerPerformProfileAction(
   permission: keyof DelegationPermissions
 ): boolean {
   const store = getStore();
+  const managerAccount = store.userAccounts[managerUserId];
+  if (
+    !managerAccount ||
+    managerAccount.accountStatus === "suspended" ||
+    managerAccount.accountStatus === "closed"
+  ) {
+    return false;
+  }
+
   const delegation = Object.values(store.familyDelegations).find(
     (d) =>
       d.profileId === profileId &&

@@ -9,6 +9,7 @@ import {
   createSupportTicket,
   listSupportTickets,
 } from "@/services/admin/admin-service";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function GET() {
   try {
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
       body,
       getClientIp(request)
     );
+    await flushStoreToPostgres();
     return NextResponse.json({ ticket }, { status: 201 });
   } catch (error) {
     return handleApiError(error);

@@ -35,6 +35,11 @@ import type {
   WebhookEventRecord,
 } from "@/types/database";
 import { AppServiceError, isDevAdapterAllowed } from "@/services/auth/crypto";
+import { isPostgresConfigured } from "@/services/persistence/postgres-client";
+import {
+  loadSnapshotFromPostgres,
+  syncSnapshotToPostgres,
+} from "@/services/persistence/postgres-sync";
 
 export interface DevStoreSnapshot {
   userAccounts: Record<string, UserAccountRecord>;
@@ -193,6 +198,9 @@ const DEV_STORE_PATH = path.join(process.cwd(), ".saanjh-dev-store.json");
 interface GlobalDevStoreState {
   store: DevStoreSnapshot | null;
   lastLoadedMtimeMs: number;
+  pendingPgWrite: Promise<void> | null;
+  activePgWritePromise: Promise<void> | null;
+  mutexTail: Promise<void>;
 }
 
 const globalHolder = globalThis as typeof globalThis & {
@@ -204,9 +212,31 @@ function getGlobalState(): GlobalDevStoreState {
     globalHolder.__saanjhDevStoreState = {
       store: null,
       lastLoadedMtimeMs: -1,
+      pendingPgWrite: null,
+      activePgWritePromise: null,
+      mutexTail: Promise.resolve(),
     };
   }
   return globalHolder.__saanjhDevStoreState;
+}
+
+/**
+ * Serializes hydrate -> mutate -> flush operations inside the current Node.js
+ * process so concurrent requests never clobber each other's PostgreSQL writes (QA-01).
+ */
+export async function withStoreLock<T>(fn: () => Promise<T>): Promise<T> {
+  const state = getGlobalState();
+  const prev = state.mutexTail;
+  let release!: () => void;
+  state.mutexTail = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+  }
 }
 
 function isTestEnv(): boolean {
@@ -227,7 +257,7 @@ function loadStoreFromDisk(filePath: string): DevStoreSnapshot {
 }
 
 export function getStore(): DevStoreSnapshot {
-  if (!isDevAdapterAllowed()) {
+  if (!isDevAdapterAllowed() && !isPostgresConfigured()) {
     throw new AppServiceError(
       "Production database credentials are not configured. Local development adapter is disabled in production.",
       503,
@@ -237,14 +267,21 @@ export function getStore(): DevStoreSnapshot {
 
   const state = getGlobalState();
 
-  if (isTestEnv()) {
+  if (isTestEnv() && !isPostgresConfigured()) {
     if (!state.store) {
       state.store = createEmptyStore();
     }
     return state.store;
   }
 
-  // Always check disk mtime so separate Next.js route workers stay 100% in sync
+  if (isPostgresConfigured()) {
+    if (!state.store) {
+      state.store = createEmptyStore();
+    }
+    return state.store;
+  }
+
+  // Fallback dev-file mode when DATABASE_URL is not configured
   try {
     if (fs.existsSync(DEV_STORE_PATH)) {
       const stat = fs.statSync(DEV_STORE_PATH);
@@ -264,9 +301,60 @@ export function getStore(): DevStoreSnapshot {
   return state.store;
 }
 
+/**
+ * Loads fresh state from PostgreSQL (saanjh_db) before serving an async API request.
+ * Safe no-op when DATABASE_URL is not configured (e.g., isolated Vitest unit tests).
+ */
+export async function ensureStoreHydrated(): Promise<DevStoreSnapshot> {
+  if (!isPostgresConfigured()) {
+    return getStore();
+  }
+
+  const state = getGlobalState();
+  if (state.pendingPgWrite) {
+    await state.pendingPgWrite.catch(() => undefined);
+  }
+
+  const hydrated = await loadSnapshotFromPostgres(createEmptyStore());
+  state.store = hydrated;
+  return hydrated;
+}
+
+/**
+ * Awaits completion of the latest queued PostgreSQL transaction triggered by
+ * persistStore(), propagating its own error without cross-request error contamination (QA-06).
+ */
+export async function flushStoreToPostgres(): Promise<void> {
+  if (!isPostgresConfigured()) {
+    return;
+  }
+
+  const state = getGlobalState();
+  const current = state.activePgWritePromise;
+  if (!current) {
+    return;
+  }
+  state.activePgWritePromise = null;
+  await current;
+}
+
 export function persistStore(store: DevStoreSnapshot): void {
   const state = getGlobalState();
   state.store = store;
+
+  if (isPostgresConfigured()) {
+    const prev = state.pendingPgWrite ?? Promise.resolve();
+    // Clone snapshot synchronously so subsequent mutations cannot race with the SQL tx
+    const snapshotCopy = JSON.parse(JSON.stringify(store)) as DevStoreSnapshot;
+    const nextWrite = prev
+      .catch(() => undefined)
+      .then(() => syncSnapshotToPostgres(snapshotCopy));
+    state.pendingPgWrite = nextWrite;
+    state.activePgWritePromise = nextWrite;
+    // Prevent unhandled rejection warnings when synchronous callers don't await flushStoreToPostgres
+    void nextWrite.catch(() => undefined);
+    return;
+  }
 
   if (isTestEnv()) {
     return;

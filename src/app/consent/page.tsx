@@ -27,7 +27,7 @@ export default async function ConsentPage() {
   return (
     <>
       <PageHero
-        eyebrow="Phase 5 & 8 — Consent Centre"
+        eyebrow="Consent & Notification Centre"
         title="Mutual Contact Consent &amp; Safe Alerts"
         description="Release only exact mutually approved contact fields, revoke future platform access in one click, and manage opt-in notification channels."
       />

@@ -151,6 +151,19 @@ function requireActiveMemberWithProfile(
     );
   }
 
+  // QA-03: Suspended, deletion-requested, or deleted profiles cannot participate in discovery or interests
+  if (
+    profile.profileStatus === "suspended" ||
+    profile.profileStatus === "deletion_requested" ||
+    profile.profileStatus === "deleted"
+  ) {
+    throw new AppServiceError(
+      "Discovery and interest actions are unavailable while your profile is suspended or scheduled for deletion.",
+      403,
+      "PROFILE_INELIGIBLE"
+    );
+  }
+
   const isOwner = profile.ownerUserId === actorUserId;
   if (!isOwner) {
     if (
@@ -232,13 +245,24 @@ function enrichDiscoveryItem(
       s.shortlistedProfileId === candidate.id
   );
 
-  const interest = Object.values(store.interests).find(
-    (i) =>
-      (i.senderProfileId === viewerProfileId &&
-        i.recipientProfileId === candidate.id) ||
-      (i.senderProfileId === candidate.id &&
-        i.recipientProfileId === viewerProfileId)
-  );
+  // QA-26: Match the active or most recent interest instead of a stale declined record
+  const interest =
+    Object.values(store.interests)
+      .filter(
+        (i) =>
+          (i.senderProfileId === viewerProfileId &&
+            i.recipientProfileId === candidate.id) ||
+          (i.senderProfileId === candidate.id &&
+            i.recipientProfileId === viewerProfileId)
+      )
+      .sort((a, b) => {
+        const rank = (s: InterestRecord["status"]) =>
+          s === "accepted" ? 3 : s === "pending" ? 2 : 1;
+        return (
+          rank(b.status) - rank(a.status) ||
+          Date.parse(b.createdAt) - Date.parse(a.createdAt)
+        );
+      })[0] ?? undefined;
 
   return {
     profile: buildLimitedDiscoverableProfile(candidate, owner, viewerUserId, nowMs),
@@ -412,6 +436,39 @@ export function getPreferenceRecommendations(
       ) {
         score += 15;
         matchReasons.push("Aligns with marital status preference");
+      }
+
+      // QA-41: Incorporate remaining saved partner preference fields into recommendation scoring
+      if (
+        typeof candidate.heightCm === "number" &&
+        (prefs.heightMinCm !== null || prefs.heightMaxCm !== null) &&
+        (prefs.heightMinCm === null || candidate.heightCm >= prefs.heightMinCm) &&
+        (prefs.heightMaxCm === null || candidate.heightCm <= prefs.heightMaxCm)
+      ) {
+        score += 5;
+        matchReasons.push("Matches preferred height range");
+      }
+
+      if (
+        prefs.educationPreferences.length > 0 &&
+        candidate.educationLevel &&
+        prefs.educationPreferences.some(
+          (e) => e.toLowerCase() === candidate.educationLevel!.toLowerCase()
+        )
+      ) {
+        score += 5;
+        matchReasons.push("Aligns with education preference");
+      }
+
+      if (
+        prefs.professionPreferences.length > 0 &&
+        candidate.professionCategory &&
+        prefs.professionPreferences.some(
+          (p) => p.toLowerCase() === candidate.professionCategory!.toLowerCase()
+        )
+      ) {
+        score += 5;
+        matchReasons.push("Aligns with profession preference");
       }
     }
 
@@ -606,6 +663,23 @@ export function sendInterest(
     );
   }
 
+  // QA-26: Prevent duplicate reverse pending interest when the other member already sent one
+  const reverseActive = Object.values(store.interests).find(
+    (i) =>
+      i.senderProfileId === recipientProfileId &&
+      i.recipientProfileId === senderProfile.id &&
+      (i.status === "pending" || i.status === "accepted")
+  );
+  if (reverseActive) {
+    throw new AppServiceError(
+      reverseActive.status === "accepted"
+        ? "You already have a mutual accepted interest with this member."
+        : "This member has already sent you a pending interest. Review and accept it in your Interests tab.",
+      409,
+      "REVERSE_INTEREST_EXISTS"
+    );
+  }
+
   // Enforce effective subscription plan interest allowance (Basic / Premium / Elite)
   const entitlements = getEffectiveEntitlements(senderProfile.ownerUserId, nowMs);
   const interestLimit = entitlements.features.activeInterestLimit;
@@ -687,6 +761,16 @@ export function respondToInterest(
   const interest = store.interests[interestId];
   if (!interest) {
     throw new AppServiceError("Interest not found.", 404, "INTEREST_NOT_FOUND");
+  }
+
+  // QA-13: Require active verified actor account before responding to any interest
+  const actorAccount = store.userAccounts[actorUserId];
+  if (!actorAccount || actorAccount.accountStatus !== "active") {
+    throw new AppServiceError(
+      "Verify your account before responding to interests.",
+      403,
+      "ACCOUNT_NOT_VERIFIED"
+    );
   }
 
   if (isBlockedBetween(interest.senderProfileId, interest.recipientProfileId)) {
@@ -831,18 +915,25 @@ export function listMemberInterests(
       ? store.userAccounts[otherProfile.ownerUserId]
       : undefined;
 
+    // QA-10: Never expose paused, hidden, suspended, or deletion-requested profiles in interest lists
+    const counterpartyEligible =
+      otherProfile &&
+      otherOwner &&
+      otherProfile.profileStatus === "published" &&
+      otherProfile.discoverable &&
+      otherOwner.accountStatus === "active";
+
     const item: EnrichedInterestItem = {
       interest,
       direction,
-      counterparty:
-        otherProfile && otherOwner
-          ? buildLimitedDiscoverableProfile(
-              otherProfile,
-              otherOwner,
-              actorUserId,
-              nowMs
-            )
-          : null,
+      counterparty: counterpartyEligible
+        ? buildLimitedDiscoverableProfile(
+            otherProfile,
+            otherOwner,
+            actorUserId,
+            nowMs
+          )
+        : null,
       contactDisclosureNotice:
         "Contact details stay hidden until both members approve a separate contact-sharing request in your Consent Centre.",
     };
@@ -919,6 +1010,37 @@ export function blockProfile(
         shortlist.shortlistedProfileId === blockerProfile.id)
     ) {
       delete store.shortlists[shortlist.id];
+    }
+  }
+
+  // QA-26: Permanently revoke any active contact-share requests and photo-reveal grants
+  // so unblocking later can NEVER silently resurrect old consent without fresh approval.
+  const blockNowIso = record.createdAt;
+  for (const req of Object.values(store.contactShareRequests)) {
+    if (
+      ((req.requesterProfileId === blockerProfile.id &&
+        req.recipientProfileId === targetProfileId) ||
+        (req.requesterProfileId === targetProfileId &&
+          req.recipientProfileId === blockerProfile.id)) &&
+      (req.status === "pending" ||
+        req.status === "approved" ||
+        req.status === "partially_approved")
+    ) {
+      req.status = "revoked";
+      req.approvedFields = [];
+      req.revokedAt = blockNowIso;
+    }
+  }
+  for (const grant of Object.values(store.photoRevealGrants)) {
+    if (
+      ((grant.ownerProfileId === blockerProfile.id &&
+        grant.viewerProfileId === targetProfileId) ||
+        (grant.ownerProfileId === targetProfileId &&
+          grant.viewerProfileId === blockerProfile.id)) &&
+      grant.status === "active"
+    ) {
+      grant.status = "revoked";
+      grant.revokedAt = blockNowIso;
     }
   }
 

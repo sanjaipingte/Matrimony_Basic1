@@ -50,9 +50,9 @@ export function ContactComposer() {
         Draft a Direct Support Message
       </h2>
       <p className="mt-2 text-sm text-charcoal-muted sm:text-base">
-        During Phase 1 (public website preview), we do not store contact form
-        entries on a server. Compose your message below to open a pre-filled
-        email or WhatsApp message directly with our Pune support desk.
+        Compose your message below to open a pre-filled email or WhatsApp
+        message directly with our Pune support desk without storing form entries
+        on a public server. Signed-in members can also track tickets in Support.
       </p>
 
       <form onSubmit={handlePrepare} noValidate className="mt-6 space-y-5">

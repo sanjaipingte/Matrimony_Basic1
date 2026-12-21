@@ -78,7 +78,7 @@ export default async function InterestsPage() {
   return (
     <>
       <PageHero
-        eyebrow="Phase 4 — Interests & Safety"
+        eyebrow="Interests & Safety"
         title="Interests, Mutual Matches &amp; Privacy-Safe Alerts"
         description="Accept, decline, or withdraw interests at your own pace. Accepting an interest never discloses phone or email without separate mutual contact consent."
       />

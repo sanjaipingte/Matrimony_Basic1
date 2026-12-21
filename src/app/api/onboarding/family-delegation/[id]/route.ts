@@ -6,6 +6,7 @@ import {
 } from "@/lib/http/api-helpers";
 import { updateFamilyDelegation } from "@/services/auth/auth-service";
 import { getAuthenticatedSessionFromCookies } from "@/services/auth/session";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function PATCH(
   request: NextRequest,
@@ -27,6 +28,7 @@ export async function PATCH(
       body,
       getClientIp(request)
     );
+    await flushStoreToPostgres();
     return NextResponse.json({ delegation }, { status: 200 });
   } catch (error) {
     return handleApiError(error);

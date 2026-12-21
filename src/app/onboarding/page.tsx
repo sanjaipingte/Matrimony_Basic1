@@ -25,7 +25,7 @@ export default async function OnboardingPage() {
   return (
     <>
       <PageHero
-        eyebrow="Phase 2 — Save & Resume Onboarding"
+        eyebrow="Save & Resume Onboarding"
         title="Build Your Privacy-First Beginning"
         description="Save your progress anytime. Complete OTP channel verification and manage optional family delegation with granular, revocable permissions."
       />

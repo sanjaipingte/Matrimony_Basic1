@@ -5,6 +5,7 @@ import {
   getNotificationPreferences,
   updateNotificationPreferences,
 } from "@/services/notifications/notification-dispatcher";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function GET() {
   try {
@@ -21,6 +22,8 @@ export async function GET() {
     );
   } catch (error) {
     return handleApiError(error);
+  } finally {
+    await flushStoreToPostgres().catch(() => undefined);
   }
 }
 
@@ -35,6 +38,7 @@ export async function PUT(request: NextRequest) {
     }
     const body = await parseJsonBody(request);
     const preferences = updateNotificationPreferences(session.userId, body);
+    await flushStoreToPostgres();
     return NextResponse.json({ preferences }, { status: 200 });
   } catch (error) {
     return handleApiError(error);

@@ -14,6 +14,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { formatDateTimeIst } from "@/lib/format/date";
+import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
 import type { SafeAccountSummary } from "@/services/auth/auth-service";
 import type {
   ConsentRecord,
@@ -61,7 +62,25 @@ export function OnboardingWorkspace({
   const [managerDelegations, setManagerDelegations] = useState<
     FamilyDelegationRecord[]
   >(initialData.delegationsAsManager);
-  const [consents] = useState<ConsentRecord[]>(initialData.recentConsents);
+  const [consents, setConsents] = useState<ConsentRecord[]>(
+    initialData.recentConsents
+  );
+
+  async function refreshOnboardingConsents() {
+    try {
+      const res = await fetch("/api/onboarding", { cache: "no-store" });
+      if (res.ok) {
+        const refreshed = await safeParseJson<{
+          recentConsents?: ConsentRecord[];
+        }>(res);
+        if (refreshed?.recentConsents) {
+          setConsents(refreshed.recentConsents);
+        }
+      }
+    } catch {
+      // Non-blocking refresh
+    }
+  }
 
   // Delegation form state
   const [counterpartyEmail, setCounterpartyEmail] = useState("");
@@ -109,22 +128,23 @@ export function OnboardingWorkspace({
           draftPayload: payload,
         }),
       });
-      const data = (await res.json()) as {
+      const data = await safeParseJson<{
         profile?: ProfileDraftRecord | null;
         publishBlockedReason?: string | null;
         error?: { message?: string };
-      };
+      }>(res);
       if (!res.ok) {
-        setErrorMsg(data.error?.message || "Could not save onboarding draft.");
+        setErrorMsg(extractApiError(data, "Could not save onboarding draft."));
         return;
       }
       setStep(targetStep);
-      if (data.profile !== undefined) {
+      if (data?.profile !== undefined) {
         setProfile(data.profile);
       }
+      await refreshOnboardingConsents();
       setStatusMsg(
         options?.requestPublish
-          ? "Onboarding submitted! Your draft is now ready for Phase 3 profile & private photo completion."
+          ? "Onboarding submitted! Continue refining your profile, preferences, and private photos in the Profile Wizard."
           : "Progress saved securely. You can sign out and resume anytime."
       );
     } catch {
@@ -157,12 +177,12 @@ export function OnboardingWorkspace({
           explicitContactConsentDelegation: explicitContactDelegate,
         }),
       });
-      const data = (await res.json()) as {
+      const data = await safeParseJson<{
         delegation?: FamilyDelegationRecord;
         error?: { message?: string };
-      };
-      if (!res.ok || !data.delegation) {
-        setErrorMsg(data.error?.message || "Could not create delegation.");
+      }>(res);
+      if (!res.ok || !data?.delegation) {
+        setErrorMsg(extractApiError(data, "Could not create delegation."));
         return;
       }
 
@@ -197,12 +217,12 @@ export function OnboardingWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action }),
       });
-      const data = (await res.json()) as {
+      const data = await safeParseJson<{
         delegation?: FamilyDelegationRecord;
         error?: { message?: string };
-      };
-      if (!res.ok || !data.delegation) {
-        setErrorMsg(data.error?.message || "Could not update delegation.");
+      }>(res);
+      if (!res.ok || !data?.delegation) {
+        setErrorMsg(extractApiError(data, "Could not update delegation."));
         return;
       }
       const updated = data.delegation;
@@ -212,6 +232,7 @@ export function OnboardingWorkspace({
       setManagerDelegations((prev) =>
         prev.map((d) => (d.id === updated.id ? updated : d))
       );
+      await refreshOnboardingConsents();
       setStatusMsg(
         action === "revoke"
           ? "Delegation revoked immediately. All delegated rights have been removed."
@@ -227,9 +248,16 @@ export function OnboardingWorkspace({
   }
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    setSaving(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Proceed to redirect even if network fails
+    } finally {
+      window.dispatchEvent(new Event("saanjh:session-updated"));
+      router.push("/login");
+      router.refresh();
+    }
   }
 
   return (
@@ -276,15 +304,16 @@ export function OnboardingWorkspace({
           {!isVerified ? (
             <Link
               href="/verify"
-              className="inline-flex min-h-[42px] items-center rounded-full bg-gold px-4 py-2 text-sm font-medium text-white hover:bg-gold-dark"
+              className="inline-flex min-h-[42px] items-center rounded-full bg-gold-dark px-4 py-2 text-sm font-medium text-white hover:bg-burgundy"
             >
               Verify Email / Phone OTP
             </Link>
           ) : null}
           <button
             type="button"
+            disabled={saving}
             onClick={handleLogout}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-burgundy/35 bg-white px-4 py-2 text-sm font-medium text-burgundy hover:bg-ivory"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-burgundy/35 bg-white px-4 py-2 text-sm font-medium text-burgundy hover:bg-ivory disabled:opacity-60"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Sign Out
@@ -344,6 +373,7 @@ export function OnboardingWorkspace({
           <div className="grid gap-4 sm:grid-cols-2">
             <button
               type="button"
+              aria-pressed={onboardingMode === "individual"}
               onClick={() => setOnboardingMode("individual")}
               className={`flex items-start gap-3 rounded-2xl border p-4 text-left ${
                 onboardingMode === "individual"
@@ -365,6 +395,7 @@ export function OnboardingWorkspace({
 
             <button
               type="button"
+              aria-pressed={onboardingMode === "family_manager"}
               onClick={() => setOnboardingMode("family_manager")}
               className={`flex items-start gap-3 rounded-2xl border p-4 text-left ${
                 onboardingMode === "family_manager"
@@ -648,7 +679,7 @@ export function OnboardingWorkspace({
               />
               <span>
                 (Optional) I would like information about SAANJH Elite Assisted
-                Matchmaking once commerce launches.
+                Matchmaking.
               </span>
             </label>
           </div>
@@ -887,10 +918,11 @@ export function OnboardingWorkspace({
                         {del.status === "pending_owner_approval" ? (
                           <button
                             type="button"
+                            disabled={saving}
                             onClick={() =>
                               handleDelegationAction(del.id, "approve")
                             }
-                            className="inline-flex items-center gap-1.5 rounded-full bg-burgundy px-4 py-2 text-xs font-medium text-white hover:bg-burgundy-dark"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-burgundy px-4 py-2 text-xs font-medium text-white hover:bg-burgundy-dark disabled:opacity-60"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                             Approve
@@ -899,10 +931,11 @@ export function OnboardingWorkspace({
                         {del.status !== "revoked" && del.status !== "declined" ? (
                           <button
                             type="button"
+                            disabled={saving}
                             onClick={() =>
                               handleDelegationAction(del.id, "revoke")
                             }
-                            className="inline-flex items-center gap-1.5 rounded-full border border-burgundy/40 bg-white px-4 py-2 text-xs font-medium text-burgundy hover:bg-ivory"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-burgundy/40 bg-white px-4 py-2 text-xs font-medium text-burgundy hover:bg-ivory disabled:opacity-60"
                           >
                             <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                             Revoke Immediately
@@ -952,8 +985,9 @@ export function OnboardingWorkspace({
                         {del.status !== "revoked" && del.status !== "declined" ? (
                           <button
                             type="button"
+                            disabled={saving}
                             onClick={() => handleDelegationAction(del.id, "revoke")}
-                            className="rounded-full border border-burgundy/35 bg-white px-4 py-2 text-xs font-medium text-burgundy hover:bg-ivory"
+                            className="rounded-full border border-burgundy/35 bg-white px-4 py-2 text-xs font-medium text-burgundy hover:bg-ivory disabled:opacity-60"
                           >
                             Step Down / Revoke
                           </button>
@@ -976,8 +1010,9 @@ export function OnboardingWorkspace({
             </button>
             <button
               type="button"
+              disabled={saving}
               onClick={() => handleSaveDraft({ nextStep: 4 })}
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-burgundy px-6 py-3 text-sm font-medium text-white hover:bg-burgundy-dark"
+              className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-burgundy px-6 py-3 text-sm font-medium text-white hover:bg-burgundy-dark disabled:opacity-60"
             >
               Continue to Review
             </button>
@@ -1023,13 +1058,14 @@ export function OnboardingWorkspace({
               />
               <div>
                 <p className="font-semibold text-burgundy">
-                  Channel Verified — Ready to Complete Phase 2 Onboarding
+                  Channel Verified — Ready to Complete Onboarding
                 </p>
                 <p className="mt-1 text-charcoal-muted">
                   Current profile state:{" "}
                   <strong>{profile?.profileStatus ?? "family_manager"}</strong>.
-                  Full profile wizard, private photo upload, and RLS-enforced
-                  publishing open in Phase 3.
+                  You can refine your full searchable profile, private vault,
+                  partner preferences, and private photos anytime in the Profile
+                  Wizard.
                 </p>
               </div>
             </div>

@@ -44,7 +44,7 @@ export async function deliverOtp(
   // Fail closed in production — never fake OTP delivery when live keys are missing.
   if (!isDevAdapterAllowed()) {
     throw new AppServiceError(
-      `Live ${input.channel.toUpperCase()} OTP provider is not configured. Configure OTP_PROVIDER_MODE=provider and provider credentials before accepting production traffic.`,
+      `Live ${input.channel.toUpperCase()} OTP gateway integration is currently pending for production. Configure OTP_PROVIDER_MODE=provider and provider credentials to enable live delivery.`,
       503,
       "OTP_PROVIDER_NOT_CONFIGURED"
     );
@@ -53,8 +53,7 @@ export async function deliverOtp(
   return {
     delivered: true,
     adapterMode: "development",
-    providerNotice:
-      "[DEV ADAPTER] No live SMS/Email OTP provider configured. Using local development adapter — never enabled in production.",
+    providerNotice: `Live ${input.channel === "email" ? "Email" : "SMS"} OTP gateway integration is currently pending. Using local verification preview code below (development mode only).`,
     devPreviewCode: input.code,
   };
 }

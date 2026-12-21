@@ -202,9 +202,27 @@ export function getEffectiveEntitlements(
     persistStore(store);
   }
 
-  const active = userSubs.find(
-    (s) => s.status === "active" && Date.parse(s.endsAt) > nowMs
-  );
+  // QA-14: Select highest-tier active subscription (Elite > Premium > Basic, then latest endsAt)
+  const tierRank = (sub: SubscriptionRecord): number => {
+    const p = store.plans[sub.planCode];
+    if (
+      sub.entitlementsSnapshot?.dedicatedMatchmaker ||
+      p?.features.dedicatedMatchmaker
+    ) {
+      return 3;
+    }
+    if (sub.entitlementsSnapshot?.advancedSearch || p?.features.advancedSearch) {
+      return 2;
+    }
+    return 1;
+  };
+  const active =
+    userSubs
+      .filter((s) => s.status === "active" && Date.parse(s.endsAt) > nowMs)
+      .sort(
+        (a, b) =>
+          tierRank(b) - tierRank(a) || Date.parse(b.endsAt) - Date.parse(a.endsAt)
+      )[0] ?? null;
 
   if (active) {
     const plan = store.plans[active.planCode];
@@ -256,6 +274,22 @@ export function createCheckoutOrder(
       "ACCOUNT_NOT_VERIFIED"
     );
   }
+  // QA-03: Block checkout if profile is suspended, deletion_requested, or deleted
+  const userProfile = Object.values(store.profiles).find(
+    (p) => p.ownerUserId === userId
+  );
+  if (
+    userProfile &&
+    (userProfile.profileStatus === "suspended" ||
+      userProfile.profileStatus === "deletion_requested" ||
+      userProfile.profileStatus === "deleted")
+  ) {
+    throw new AppServiceError(
+      "Membership checkout is unavailable while your profile is suspended or scheduled for deletion.",
+      403,
+      "PROFILE_INELIGIBLE"
+    );
+  }
 
   const plan = store.plans[parsed.data.planCode];
   if (!plan || !plan.isActive) {
@@ -275,14 +309,15 @@ export function createCheckoutOrder(
   );
   if (!hasLiveRazorpay && !isDevAdapterAllowed()) {
     throw new AppServiceError(
-      "Payment gateway credentials are not configured for production.",
+      "Online payment gateway (Razorpay) integration is currently pending for production. No charge was attempted — please contact SAANJH Support for early enrollment.",
       503,
       "PAYMENT_GATEWAY_NOT_CONFIGURED"
     );
   }
 
   const nowIso = new Date(nowMs).toISOString();
-  const taxPaise = Math.round(plan.pricePaise * ILLUSTRATIVE_GST_RATE);
+  // QA-18: Integer paise GST calculation (18%) avoids IEEE-754 float drift
+  const taxPaise = Math.round((plan.pricePaise * 18) / 100);
   const totalPaise = plan.pricePaise + taxPaise;
   const orderId = crypto.randomUUID();
   const gatewayOrderId = `order_saanjh_${orderId.slice(0, 12)}`;
@@ -323,8 +358,8 @@ export function createCheckoutOrder(
     plan,
     gatewayAdapterMode: hasLiveRazorpay ? "razorpay_live" : "sandbox_dev",
     sandboxNotice: hasLiveRazorpay
-      ? "Razorpay checkout order created."
-      : "[SANDBOX DEV ADAPTER] Razorpay credentials not configured. Use signed webhook verification test flow — never enabled in production.",
+      ? "Checkout order recorded. Live Razorpay online capture is pending final vendor integration — no real charge has been made."
+      : "Online payment gateway (Razorpay) integration is currently pending — no real charge is made. In local development, you may test signed webhook activation using the Dev Sandbox controls below.",
   };
 }
 
@@ -429,8 +464,29 @@ export function processPaymentWebhook(params: {
       );
     }
 
+    // QA-14: Guard against duplicate capture across different event IDs for the same order
+    const existingSubForOrder = Object.values(store.subscriptions).find(
+      (s) => s.orderId === order.id
+    );
+    if (order.status === "paid" || existingSubForOrder) {
+      store.webhookEvents[dedupeKey].processingStatus = "processed";
+      store.webhookEvents[dedupeKey].processedAt = nowIso;
+      persistStore(store);
+      return {
+        processed: true,
+        duplicate: true,
+        orderStatus: order.status,
+        subscriptionActivated: Boolean(existingSubForOrder?.status === "active"),
+        subscriptionId: existingSubForOrder?.id ?? null,
+      };
+    }
+
+    // QA-07: Upsert payment cleanly by gatewayPaymentId to avoid UNIQUE constraint conflicts
+    const existingPay = Object.values(store.payments).find(
+      (p) => p.gatewayPaymentId === data.gatewayPaymentId
+    );
     const payment: PaymentRecord = {
-      id: crypto.randomUUID(),
+      id: existingPay?.id ?? crypto.randomUUID(),
       orderId: order.id,
       gatewayName: data.provider,
       gatewayPaymentId: data.gatewayPaymentId,
@@ -441,14 +497,14 @@ export function processPaymentWebhook(params: {
       failureCode: null,
       failureDescription: null,
       paidAt: nowIso,
-      createdAt: nowIso,
+      createdAt: existingPay?.createdAt ?? nowIso,
     };
     store.payments[payment.id] = payment;
 
     order.status = "paid";
     order.updatedAt = nowIso;
 
-    const plan = store.plans[order.planCode];
+    const plan = store.plans[order.planCode] ?? store.plans.BASIC;
     const durationDays = plan?.durationDays ?? 90;
     const endsAt = new Date(
       nowMs + durationDays * 24 * 60 * 60 * 1000
@@ -494,8 +550,29 @@ export function processPaymentWebhook(params: {
       }
     }
   } else if (data.eventType === "payment.failed") {
+    // QA-14: Late payment.failed webhook must NEVER overwrite an already paid/refunded/disputed order
+    if (
+      order.status === "paid" ||
+      order.status === "refunded" ||
+      order.status === "partially_refunded" ||
+      order.status === "disputed"
+    ) {
+      store.webhookEvents[dedupeKey].processingStatus = "processed";
+      store.webhookEvents[dedupeKey].processedAt = nowIso;
+      persistStore(store);
+      return {
+        processed: true,
+        duplicate: true,
+        orderStatus: order.status,
+        subscriptionActivated: false,
+        subscriptionId: null,
+      };
+    }
+    const existingPay = Object.values(store.payments).find(
+      (p) => p.gatewayPaymentId === data.gatewayPaymentId
+    );
     const payment: PaymentRecord = {
-      id: crypto.randomUUID(),
+      id: existingPay?.id ?? crypto.randomUUID(),
       orderId: order.id,
       gatewayName: data.provider,
       gatewayPaymentId: data.gatewayPaymentId,
@@ -506,7 +583,7 @@ export function processPaymentWebhook(params: {
       failureCode: data.failureCode ?? "PAYMENT_FAILED",
       failureDescription: data.failureDescription ?? "Payment was declined.",
       paidAt: null,
-      createdAt: nowIso,
+      createdAt: existingPay?.createdAt ?? nowIso,
     };
     store.payments[payment.id] = payment;
     order.status = "failed";
@@ -520,6 +597,13 @@ export function processPaymentWebhook(params: {
           sub.status = "refunded";
         }
       }
+      // QA-14: Cancel linked matchmaker cases when an Elite order is fully refunded
+      for (const mc of Object.values(store.matchmakerCases)) {
+        if (mc.orderId === order.id && mc.status !== "completed") {
+          mc.status = "cancelled";
+          mc.updatedAt = nowIso;
+        }
+      }
     }
   } else if (data.eventType === "payment.disputed") {
     order.status = "disputed";
@@ -527,6 +611,12 @@ export function processPaymentWebhook(params: {
     for (const sub of Object.values(store.subscriptions)) {
       if (sub.orderId === order.id) {
         sub.status = "disputed";
+      }
+    }
+    for (const mc of Object.values(store.matchmakerCases)) {
+      if (mc.orderId === order.id && mc.status !== "completed") {
+        mc.status = "cancelled";
+        mc.updatedAt = nowIso;
       }
     }
   }

@@ -23,7 +23,7 @@ export default async function RegisterPage({
   return (
     <>
       <PageHero
-        eyebrow="Phase 2 — Account Registration"
+        eyebrow="Account Registration"
         title="Begin With Privacy &amp; Consent Built In"
         description="Create your free adult account or a separate family manager login. Your phone and email remain strictly private and require OTP channel verification before any profile can leave draft status."
       />

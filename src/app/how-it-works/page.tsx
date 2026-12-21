@@ -146,6 +146,7 @@ export default function HowItWorksPage() {
               <div className="mx-auto max-w-[280px]">
                 <EditorialImage
                   image={MARKETING_IMAGES.howItWorksDiscovery}
+                  priority
                   caption="Illustrative editorial photography"
                 />
               </div>

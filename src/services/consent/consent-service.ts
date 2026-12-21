@@ -102,6 +102,20 @@ function hasMutualAcceptedInterest(profileAId: string, profileBId: string): bool
   );
 }
 
+function expireOverdueContactRequests(nowMs: number = Date.now()): void {
+  const store = getStore();
+  let mutated = false;
+  for (const req of Object.values(store.contactShareRequests)) {
+    if (req.status === "pending" && Date.parse(req.expiresAt) <= nowMs) {
+      req.status = "expired";
+      mutated = true;
+    }
+  }
+  if (mutated) {
+    persistStore(store);
+  }
+}
+
 export function requestContactShare(
   actorUserId: string,
   rawInput: unknown,
@@ -117,6 +131,7 @@ export function requestContactShare(
     );
   }
 
+  expireOverdueContactRequests(nowMs);
   const store = getStore();
   const actor = store.userAccounts[actorUserId];
   if (!actor || actor.accountStatus !== "active") {
@@ -130,11 +145,16 @@ export function requestContactShare(
   const requesterProfile = Object.values(store.profiles).find(
     (p) => p.ownerUserId === actorUserId
   );
-  if (!requesterProfile) {
+  if (
+    !requesterProfile ||
+    requesterProfile.profileStatus === "suspended" ||
+    requesterProfile.profileStatus === "deletion_requested" ||
+    requesterProfile.profileStatus === "deleted"
+  ) {
     throw new AppServiceError(
-      "Create your adult profile before requesting contact exchange.",
-      404,
-      "PROFILE_NOT_FOUND"
+      "Your profile must remain active before requesting contact exchange.",
+      403,
+      "PROFILE_INELIGIBLE"
     );
   }
 
@@ -175,6 +195,23 @@ export function requestContactShare(
       "Mutual accepted interest is required before submitting a contact-sharing request.",
       403,
       "MUTUAL_INTEREST_REQUIRED"
+    );
+  }
+
+  // QA-25: Prevent duplicate active/pending contact requests to the same recipient
+  const duplicateActive = Object.values(store.contactShareRequests).find(
+    (r) =>
+      r.requesterProfileId === requesterProfile.id &&
+      r.recipientProfileId === recipientProfileId &&
+      (r.status === "pending" ||
+        r.status === "approved" ||
+        r.status === "partially_approved")
+  );
+  if (duplicateActive) {
+    throw new AppServiceError(
+      "An active or pending contact-sharing request already exists for this member.",
+      409,
+      "CONTACT_REQUEST_ALREADY_EXISTS"
     );
   }
 
@@ -303,6 +340,18 @@ export function decideContactShareRequest(
         "Only the involved adult profile owners can revoke contact-sharing consent.",
         403,
         "FORBIDDEN"
+      );
+    }
+    // QA-25: Prevent re-revoking already declined, expired, or revoked requests
+    if (
+      req.status !== "pending" &&
+      req.status !== "approved" &&
+      req.status !== "partially_approved"
+    ) {
+      throw new AppServiceError(
+        `Cannot revoke a contact request that is already '${req.status}'.`,
+        400,
+        "INVALID_STATE"
       );
     }
     req.status = "revoked";
@@ -504,11 +553,16 @@ export function getReleasedContactFields(
 
   const recipientOwner = store.userAccounts[recipientProfile.ownerUserId];
   const requesterOwner = store.userAccounts[requesterProfile.ownerUserId];
+  const ineligibleStatuses = new Set([
+    "deleted",
+    "suspended",
+    "deletion_requested",
+  ]);
   if (
     recipientOwner?.accountStatus !== "active" ||
     requesterOwner?.accountStatus !== "active" ||
-    recipientProfile.profileStatus === "deleted" ||
-    recipientProfile.profileStatus === "suspended"
+    ineligibleStatuses.has(recipientProfile.profileStatus) ||
+    ineligibleStatuses.has(requesterProfile.profileStatus)
   ) {
     throw new AppServiceError(
       "Both profiles must remain eligible to access released contact fields.",
@@ -663,9 +717,23 @@ export function getConsentDashboard(userId: string): {
   }>;
   consentLedger: ConsentRecord[];
 } {
+  expireOverdueContactRequests();
   const store = getStore();
   const myProfile = Object.values(store.profiles).find(
     (p) => p.ownerUserId === userId
+  );
+
+  // QA-25: Include profiles where this user has explicit active contact-sharing delegation
+  const delegatedRecipientProfileIds = new Set<string>(
+    Object.values(store.familyDelegations)
+      .filter(
+        (d) =>
+          d.managerUserId === userId &&
+          d.status === "active" &&
+          d.revokedAt === null &&
+          d.permissions.canApproveContactSharing === true
+      )
+      .map((d) => d.profileId)
   );
 
   const sentRequests: Array<{
@@ -678,30 +746,36 @@ export function getConsentDashboard(userId: string): {
     counterpartyName: string;
   }> = [];
 
-  if (myProfile) {
-    for (const req of Object.values(store.contactShareRequests)) {
-      if (req.requesterProfileId === myProfile.id) {
-        const other = store.profiles[req.recipientProfileId];
-        let releasedFields: ReleasedContactFields | null = null;
-        if (
-          (req.status === "approved" || req.status === "partially_approved") &&
-          !req.revokedAt &&
-          !isBlockedBetween(req.requesterProfileId, req.recipientProfileId)
-        ) {
+  for (const req of Object.values(store.contactShareRequests)) {
+    if (myProfile && req.requesterProfileId === myProfile.id) {
+      const other = store.profiles[req.recipientProfileId];
+      let releasedFields: ReleasedContactFields | null = null;
+      if (
+        (req.status === "approved" || req.status === "partially_approved") &&
+        !req.revokedAt &&
+        !isBlockedBetween(req.requesterProfileId, req.recipientProfileId)
+      ) {
+        try {
           releasedFields = getReleasedContactFields(userId, req.id).releasedFields;
+        } catch {
+          // QA-12: One ineligible/suspended counterparty must never crash the whole Consent Centre
+          releasedFields = null;
         }
-        sentRequests.push({
-          request: req,
-          counterpartyName: other?.displayName ?? "SAANJH Member",
-          releasedFields,
-        });
-      } else if (req.recipientProfileId === myProfile.id) {
-        const other = store.profiles[req.requesterProfileId];
-        receivedRequests.push({
-          request: req,
-          counterpartyName: other?.displayName ?? "SAANJH Member",
-        });
       }
+      sentRequests.push({
+        request: req,
+        counterpartyName: other?.displayName ?? "SAANJH Member",
+        releasedFields,
+      });
+    } else if (
+      (myProfile && req.recipientProfileId === myProfile.id) ||
+      delegatedRecipientProfileIds.has(req.recipientProfileId)
+    ) {
+      const other = store.profiles[req.requesterProfileId];
+      receivedRequests.push({
+        request: req,
+        counterpartyName: other?.displayName ?? "SAANJH Member",
+      });
     }
   }
 

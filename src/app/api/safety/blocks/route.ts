@@ -10,6 +10,7 @@ import {
   listBlockedProfiles,
   unblockProfile,
 } from "@/services/discovery/discovery-service";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function GET() {
   try {
@@ -38,6 +39,7 @@ export async function POST(request: NextRequest) {
     }
     const body = await parseJsonBody(request);
     const block = blockProfile(session.userId, body, getClientIp(request));
+    await flushStoreToPostgres();
     return NextResponse.json({ block }, { status: 201 });
   } catch (error) {
     return handleApiError(error);
@@ -61,6 +63,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
     unblockProfile(session.userId, targetProfileId, getClientIp(request));
+    await flushStoreToPostgres();
     return NextResponse.json({ unblocked: true }, { status: 200 });
   } catch (error) {
     return handleApiError(error);

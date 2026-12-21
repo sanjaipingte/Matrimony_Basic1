@@ -35,6 +35,7 @@ export default function SuccessStoriesPage() {
             <div className="mx-auto w-full max-w-[280px] lg:col-span-5">
               <EditorialImage
                 image={MARKETING_IMAGES.storiesGarlandCeremony}
+                priority
                 caption="Illustrative editorial photography — not actual SAANJH members"
               />
             </div>

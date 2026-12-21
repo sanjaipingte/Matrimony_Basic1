@@ -289,7 +289,7 @@ export default function HomePage() {
                 key={item.step}
                 className="relative flex flex-col rounded-2xl border border-gold/25 bg-ivory-light/60 p-6"
               >
-                <span className="font-display text-4xl font-semibold text-gold">
+                <span className="font-display text-4xl font-semibold text-gold-dark">
                   {item.step}
                 </span>
                 <h3 className="mt-3 font-heading text-2xl font-semibold text-burgundy">

@@ -5,6 +5,7 @@ import {
   clearSessionCookie,
   getAuthenticatedSessionFromCookies,
 } from "@/services/auth/session";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function POST() {
   try {
@@ -12,6 +13,7 @@ export async function POST() {
     if (session) {
       logoutAccount(session.sessionId, session.userId);
     }
+    await flushStoreToPostgres();
     const response = NextResponse.json({ signedOut: true }, { status: 200 });
     clearSessionCookie(response);
     return response;

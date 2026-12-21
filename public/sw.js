@@ -50,7 +50,16 @@ self.addEventListener("fetch", (event) => {
 
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req).catch(() => caches.match("/offline"))
+      fetch(req).catch(async () => {
+        const cached = await caches.match("/offline");
+        return (
+          cached ||
+          new Response("You appear to be offline. Please reconnect and reload.", {
+            status: 503,
+            headers: { "Content-Type": "text/plain; charset=utf-8" },
+          })
+        );
+      })
     );
   }
 });

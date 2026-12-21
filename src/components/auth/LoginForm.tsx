@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LogIn } from "lucide-react";
+import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
 
 export function LoginForm() {
   const router = useRouter();
@@ -24,16 +25,16 @@ export function LoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const payload = (await res.json()) as {
+      const payload = await safeParseJson<{
         account?: { accountStatus?: string };
         error?: { message?: string };
-      };
+      }>(res);
       if (!res.ok) {
-        setError(payload.error?.message || "Invalid email or password.");
+        setError(extractApiError(payload, "Invalid email or password."));
         return;
       }
 
-      if (payload.account?.accountStatus === "pending_verification") {
+      if (payload?.account?.accountStatus === "pending_verification") {
         router.push("/verify");
       } else {
         router.push("/onboarding");

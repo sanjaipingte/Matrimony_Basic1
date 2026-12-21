@@ -394,9 +394,9 @@ CREATE TABLE IF NOT EXISTS public.account_deletion_requests (
   resolution_note TEXT
 );
 
-============================================================
-5. INDEXES
-============================================================
+-- ============================================================
+-- 5. INDEXES
+-- ============================================================
 CREATE INDEX IF NOT EXISTS idx_profiles_discovery ON public.profiles(profile_status, discoverable);
 CREATE INDEX IF NOT EXISTS idx_profiles_location ON public.profiles(country, state, city);
 CREATE INDEX IF NOT EXISTS idx_profiles_marital ON public.profiles(marital_status);
@@ -411,9 +411,9 @@ CREATE INDEX IF NOT EXISTS idx_matchmaker_assignee ON public.matchmaker_cases(as
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON public.notifications(user_id, status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_actor ON public.audit_logs(actor_user_id, created_at DESC);
 
-============================================================
-6. SAMPLE PLAN SEED DATA
-============================================================
+-- ============================================================
+-- 6. SAMPLE PLAN SEED DATA
+-- ============================================================
 -- Prices are examples only. INR is stored in paise (100 paise = ₹1).
 INSERT INTO public.plans
 (plan_code, plan_name, description, price_paise, currency, duration_days, display_order)

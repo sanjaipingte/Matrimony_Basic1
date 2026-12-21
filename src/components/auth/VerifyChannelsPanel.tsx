@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Mail, Phone, ShieldAlert } from "lucide-react";
+import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
 import type { SafeAccountSummary } from "@/services/auth/auth-service";
 import type { OtpChannel } from "@/types/database";
 
@@ -35,14 +36,26 @@ export function VerifyChannelsPanel({
   const [busyChannel, setBusyChannel] = useState<OtpChannel | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
+  const hasActiveCooldown = Object.values(challenges).some(
+    (c) => c && Date.parse(c.resendAvailableAt) > nowMs
+  );
+
   useEffect(() => {
+    // QA-43: Only tick the 1-second timer while an active OTP resend cooldown is counting down
+    if (!hasActiveCooldown) return;
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [hasActiveCooldown]);
 
   async function handleSendOtp(channel: OtpChannel) {
     setErrorMsg(null);
     setStatusMsg(null);
+    if (channel === "phone" && !account.phoneMasked) {
+      setErrorMsg(
+        "No mobile number is registered on this account. Please verify your email channel or add a phone number first."
+      );
+      return;
+    }
     setBusyChannel(channel);
     try {
       const purpose = channel === "email" ? "verify_email" : "verify_phone";
@@ -51,16 +64,21 @@ export function VerifyChannelsPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ channel, purpose }),
       });
-      const payload = (await res.json()) as IssuedChallenge & {
-        error?: { message?: string };
-      };
-      if (!res.ok) {
-        setErrorMsg(payload.error?.message || "Could not send verification code.");
+      const payload = await safeParseJson<
+        IssuedChallenge & { error?: { message?: string } }
+      >(res);
+      if (!res.ok || !payload?.challengeId) {
+        setErrorMsg(
+          extractApiError(payload, "Could not send verification code.")
+        );
         return;
       }
+      setNowMs(new Date().getTime());
       setChallenges((prev) => ({ ...prev, [channel]: payload }));
       setStatusMsg(
-        `6-digit verification code issued for ${payload.maskedTarget}.`
+        payload.adapterMode === "development"
+          ? `6-digit verification code issued for ${payload.maskedTarget}. Live ${channel === "email" ? "Email" : "SMS"} gateway integration is pending — use the local preview code below.`
+          : `6-digit verification code issued for ${payload.maskedTarget}.`
       );
     } catch {
       setErrorMsg("Network error while sending OTP.");
@@ -89,17 +107,18 @@ export function VerifyChannelsPanel({
           code: codes[channel],
         }),
       });
-      const payload = (await res.json()) as {
+      const payload = await safeParseJson<{
         account?: SafeAccountSummary;
         message?: string;
         error?: { message?: string };
-      };
+      }>(res);
       if (!res.ok) {
-        setErrorMsg(payload.error?.message || "Verification failed.");
+        setErrorMsg(extractApiError(payload, "Verification failed."));
         return;
       }
-      if (payload.account) {
+      if (payload?.account) {
         setAccount(payload.account);
+        window.dispatchEvent(new Event("saanjh:session-updated"));
       }
       setChallenges((prev) => {
         const next = { ...prev };
@@ -107,7 +126,7 @@ export function VerifyChannelsPanel({
         return next;
       });
       setCodes((prev) => ({ ...prev, [channel]: "" }));
-      setStatusMsg(payload.message || "Channel verified.");
+      setStatusMsg(payload?.message || "Channel verified.");
     } catch {
       setErrorMsg("Network error while verifying OTP.");
     } finally {
@@ -189,11 +208,11 @@ export function VerifyChannelsPanel({
               >
                 {active.adapterMode === "development" && active.devPreviewCode ? (
                   <p className="rounded-xl border border-gold/40 bg-white px-3 py-2 text-xs text-burgundy">
-                    <strong>[DEV ADAPTER ONLY]</strong> Local OTP preview:{" "}
+                    <strong>Pending Live Gateway (Dev Preview):</strong>{" "}
+                    {active.providerNotice} Code:{" "}
                     <code className="font-mono text-sm font-bold">
                       {active.devPreviewCode}
-                    </code>{" "}
-                    (Never exposed in production.)
+                    </code>
                   </p>
                 ) : null}
 

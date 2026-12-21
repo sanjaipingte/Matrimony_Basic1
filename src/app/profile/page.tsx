@@ -79,7 +79,7 @@ export default async function ProfilePage({
   return (
     <>
       <PageHero
-        eyebrow="Phase 3 — Profile & Privacy Architecture"
+        eyebrow="Profile & Privacy Architecture"
         title="Your Profile. Your Privacy. Your Decision."
         description="Keep searchable details separate from your private contact vault, control blurred photo previews, and publish, pause, hide, or schedule deletion anytime."
       />

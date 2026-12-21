@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { formatDateTimeIst } from "@/lib/format/date";
+import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
 import type {
   AuditLogRecord,
   CmsPageRecord,
@@ -31,23 +32,30 @@ export interface AdminConsoleProps {
     auditLogs: AuditLogRecord[];
   };
   initialPlans: PlanRecord[];
+  initialMfaVerified?: boolean;
 }
 
 export function AdminConsole({
   initialOverview,
   initialPlans,
+  initialMfaVerified = false,
 }: AdminConsoleProps) {
   const [overview, setOverview] = useState(initialOverview);
   const [plans, setPlans] = useState(initialPlans);
   const [mfaChallengeId, setMfaChallengeId] = useState<string | null>(null);
   const [mfaPreviewCode, setMfaPreviewCode] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState("");
-  const [mfaVerified, setMfaVerified] = useState(false);
+  const [mfaVerified, setMfaVerified] = useState(initialMfaVerified);
 
   const [noteByCase, setNoteByCase] = useState<Record<string, string>>({});
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>(() =>
     Object.fromEntries(
-      initialPlans.map((p) => [p.planCode, String(Math.round(p.pricePaise / 100))])
+      initialPlans.map((p) => [
+        p.planCode,
+        p.pricePaise % 100 === 0
+          ? String(p.pricePaise / 100)
+          : (p.pricePaise / 100).toFixed(2),
+      ])
     )
   );
 
@@ -61,10 +69,20 @@ export function AdminConsole({
   const isMatchmaker = overview.roles.includes("matchmaker") || isSuperAdmin;
 
   async function refreshOverview() {
-    const res = await fetch("/api/admin/overview", { cache: "no-store" });
-    if (res.ok) {
-      setOverview(await res.json());
+    try {
+      const res = await fetch("/api/admin/overview", { cache: "no-store" });
+      if (res.ok) {
+        const next = await safeParseJson<AdminConsoleProps["initialOverview"]>(res);
+        if (next) setOverview(next);
+      }
+    } catch {
+      // Preserve current rendered overview on transient refresh failure
     }
+  }
+
+  function handlePendingAdminFeature(featureName: string, detail: string) {
+    setErrorMsg(null);
+    setStatusMsg(`${featureName} is currently pending UI/vendor integration. ${detail}`);
   }
 
   async function handleIssueMfa() {
@@ -77,18 +95,24 @@ export function AdminConsole({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "issue" }),
       });
-      const data = (await res.json()) as {
+      const data = await safeParseJson<{
         challengeId?: string;
         devPreviewCode?: string;
         error?: { message?: string };
-      };
-      if (!res.ok || !data.challengeId) {
-        setErrorMsg(data.error?.message || "Could not issue MFA code.");
+      }>(res);
+      if (!res.ok || !data?.challengeId) {
+        setErrorMsg(extractApiError(data, "Could not issue MFA code."));
         return;
       }
       setMfaChallengeId(data.challengeId);
       setMfaPreviewCode(data.devPreviewCode ?? null);
-      setStatusMsg("Admin MFA code issued.");
+      setStatusMsg(
+        data.devPreviewCode
+          ? "Admin MFA code issued (live Email OTP gateway integration is pending — use the local preview code below)."
+          : "Admin MFA code issued."
+      );
+    } catch {
+      setErrorMsg("Network error while issuing MFA code. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -110,9 +134,9 @@ export function AdminConsole({
           code: mfaCode,
         }),
       });
-      const data = (await res.json()) as { error?: { message?: string } };
+      const data = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(data.error?.message || "MFA verification failed.");
+        setErrorMsg(extractApiError(data, "MFA verification failed."));
         return;
       }
       setMfaVerified(true);
@@ -121,6 +145,8 @@ export function AdminConsole({
       setMfaCode("");
       await refreshOverview();
       setStatusMsg("Admin MFA verified for this session.");
+    } catch {
+      setErrorMsg("Network error while verifying MFA code. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -141,13 +167,15 @@ export function AdminConsole({
           resolutionNote: `Updated to ${status} via moderation console.`,
         }),
       });
-      const data = (await res.json()) as { error?: { message?: string } };
+      const data = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(data.error?.message || "Could not update report.");
+        setErrorMsg(extractApiError(data, "Could not update report."));
         return;
       }
       await refreshOverview();
       setStatusMsg(`Report marked ${status}.`);
+    } catch {
+      setErrorMsg("Network error while updating report. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -165,13 +193,15 @@ export function AdminConsole({
           resolutionNote: `Support desk marked ticket ${status}.`,
         }),
       });
-      const data = (await res.json()) as { error?: { message?: string } };
+      const data = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(data.error?.message || "Could not update ticket.");
+        setErrorMsg(extractApiError(data, "Could not update ticket."));
         return;
       }
       await refreshOverview();
       setStatusMsg(`Support ticket marked ${status}.`);
+    } catch {
+      setErrorMsg("Network error while updating ticket. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -179,7 +209,10 @@ export function AdminConsole({
 
   async function handleAddCaseNote(caseId: string) {
     const note = (noteByCase[caseId] ?? "").trim();
-    if (note.length < 3) return;
+    if (note.length < 3) {
+      setErrorMsg("Enter a follow-up note of at least 3 characters.");
+      return;
+    }
     setBusy(true);
     setErrorMsg(null);
     try {
@@ -188,14 +221,16 @@ export function AdminConsole({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ note, visibility: "customer_visible" }),
       });
-      const data = (await res.json()) as { error?: { message?: string } };
+      const data = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(data.error?.message || "Could not add case note.");
+        setErrorMsg(extractApiError(data, "Could not add case note."));
         return;
       }
       setNoteByCase((prev) => ({ ...prev, [caseId]: "" }));
       await refreshOverview();
       setStatusMsg("Matchmaker case note logged.");
+    } catch {
+      setErrorMsg("Network error while saving case note. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -203,7 +238,10 @@ export function AdminConsole({
 
   async function handleSavePlanPrice(planCode: string) {
     const rupees = Number(priceDrafts[planCode]);
-    if (!Number.isFinite(rupees) || rupees < 0) return;
+    if (!Number.isFinite(rupees) || rupees < 0) {
+      setErrorMsg("Enter a valid non-negative INR amount.");
+      return;
+    }
     setBusy(true);
     setErrorMsg(null);
     try {
@@ -212,12 +250,12 @@ export function AdminConsole({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pricePaise: Math.round(rupees * 100) }),
       });
-      const data = (await res.json()) as {
+      const data = await safeParseJson<{
         plan?: PlanRecord;
         error?: { message?: string };
-      };
-      if (!res.ok || !data.plan) {
-        setErrorMsg(data.error?.message || "Could not update plan.");
+      }>(res);
+      if (!res.ok || !data?.plan) {
+        setErrorMsg(extractApiError(data, "Could not update plan."));
         return;
       }
       setPlans((prev) =>
@@ -225,6 +263,8 @@ export function AdminConsole({
       );
       await refreshOverview();
       setStatusMsg(`Plan ${planCode} updated to ₹${rupees} and audit-logged.`);
+    } catch {
+      setErrorMsg("Network error while saving plan price. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -313,7 +353,11 @@ export function AdminConsole({
                       </code>
                     </span>
                   ) : null}
+                  <label htmlFor="admin-mfa-otp" className="sr-only">
+                    Admin 6-digit MFA OTP code
+                  </label>
                   <input
+                    id="admin-mfa-otp"
                     type="text"
                     maxLength={6}
                     value={mfaCode}
@@ -352,10 +396,17 @@ export function AdminConsole({
                 <p className="font-semibold text-burgundy">{plan.planName}</p>
                 <p className="text-xs text-charcoal-muted">{plan.planCode}</p>
                 <div className="mt-3 flex items-center gap-2">
-                  <label className="text-xs text-charcoal">INR ₹</label>
+                  <label
+                    htmlFor={`plan-price-${plan.planCode}`}
+                    className="text-xs text-charcoal"
+                  >
+                    INR ₹
+                  </label>
                   <input
+                    id={`plan-price-${plan.planCode}`}
                     type="number"
                     min={0}
+                    step="0.01"
                     value={priceDrafts[plan.planCode] ?? "0"}
                     onChange={(e) =>
                       setPriceDrafts((prev) => ({
@@ -503,7 +554,14 @@ export function AdminConsole({
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <label
+                      htmlFor={`case-note-${c.id}`}
+                      className="sr-only"
+                    >
+                      Follow-up note for {c.serviceScope}
+                    </label>
                     <input
+                      id={`case-note-${c.id}`}
                       type="text"
                       value={noteByCase[c.id] ?? ""}
                       onChange={(e) =>
@@ -528,6 +586,57 @@ export function AdminConsole({
               ))}
             </ul>
           )}
+        </section>
+      ) : null}
+
+      {/* Pending External Integrations & Upcoming Admin Tools */}
+      {isSuperAdmin ? (
+        <section className="rounded-3xl border border-gold/35 bg-white p-6">
+          <h2 className="font-heading text-2xl font-semibold text-burgundy">
+            Pending Integrations &amp; Upcoming Admin Tools
+          </h2>
+          <p className="mt-1 text-xs text-charcoal-muted">
+            Backend provisions and PostgreSQL tables are ready for these
+            modules. Click any item to view its current integration status.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                handlePendingAdminFeature(
+                  "Live Razorpay Gateway Configuration",
+                  "Order, receipt, and HMAC webhook verification services are active; live Razorpay vendor keys and client checkout widget will be connected next."
+                )
+              }
+              className="rounded-full border border-gold/50 bg-ivory px-4 py-2 text-xs font-medium text-burgundy hover:bg-gold/20"
+            >
+              Razorpay Live Gateway (Pending)
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                handlePendingAdminFeature(
+                  "Live Email, SMS & WhatsApp Gateways",
+                  "OTP and privacy-safe notification adapters are provisioned; live Resend/SES, DLT SMS, and WhatsApp Business credentials will be connected next."
+                )
+              }
+              className="rounded-full border border-gold/50 bg-ivory px-4 py-2 text-xs font-medium text-burgundy hover:bg-gold/20"
+            >
+              Outbound Email / SMS / WhatsApp (Pending)
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                handlePendingAdminFeature(
+                  "CMS & Consented Testimonial Publisher UI",
+                  "The PostgreSQL cms_pages and testimonials tables and backend services are ready; admin publishing forms will be enabled in a future release."
+                )
+              }
+              className="rounded-full border border-gold/50 bg-ivory px-4 py-2 text-xs font-medium text-burgundy hover:bg-gold/20"
+            >
+              CMS &amp; Testimonial Publisher (Pending)
+            </button>
+          </div>
         </section>
       ) : null}
 

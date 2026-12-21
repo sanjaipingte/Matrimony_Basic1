@@ -9,6 +9,7 @@ import {
   getConsentDashboard,
   requestContactShare,
 } from "@/services/consent/consent-service";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function GET() {
   try {
@@ -40,6 +41,7 @@ export async function POST(request: NextRequest) {
       body,
       getClientIp(request)
     );
+    await flushStoreToPostgres();
     return NextResponse.json({ contactRequest }, { status: 201 });
   } catch (error) {
     return handleApiError(error);

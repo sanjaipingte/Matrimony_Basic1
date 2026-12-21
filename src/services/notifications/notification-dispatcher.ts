@@ -9,7 +9,7 @@ import { AppServiceError, isDevAdapterAllowed } from "@/services/auth/crypto";
 import { getStore, persistStore } from "@/services/persistence/dev-store";
 
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
-const PHONE_PATTERN = /(?:\+91[\s-]?)?[6-9]\d{9}\b/;
+const PHONE_PATTERN = /(?:\+91[\s-]?)?\b\d{10}\b/;
 
 export const notificationPreferencesSchema = z
   .object({

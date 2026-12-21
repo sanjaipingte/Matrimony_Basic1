@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
 import {
   Ban,
   Bookmark,
@@ -62,8 +63,17 @@ export function DiscoveryWorkspace({
   const [reportDesc, setReportDesc] = useState("");
 
   const [busy, setBusy] = useState(false);
+  const [confirmBlockId, setConfirmBlockId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const lastPhotoRefreshMsRef = useRef<number>(0);
+  const photoRetryRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (lastPhotoRefreshMsRef.current === 0) {
+      lastPhotoRefreshMsRef.current = Date.now();
+    }
+  }, []);
 
   async function runSearch(targetPage: number = 1) {
     setBusy(true);
@@ -77,18 +87,20 @@ export function DiscoveryWorkspace({
       if (query.trim()) params.set("query", query.trim());
       params.set("page", String(targetPage));
 
-      const res = await fetch(`/api/discovery?${params.toString()}`);
-      const data = (await res.json()) as {
+      const res = await fetch(`/api/discovery?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data = await safeParseJson<{
         items?: DiscoveryResultItem[];
         pagination?: DiscoveryWorkspaceProps["initialPagination"];
         error?: { message?: string };
-      };
+      }>(res);
       if (!res.ok) {
-        setErrorMsg(data.error?.message || "Could not load discovery results.");
+        setErrorMsg(extractApiError(data, "Could not load discovery results."));
         return;
       }
-      setResults(data.items ?? []);
-      if (data.pagination) setPagination(data.pagination);
+      setResults(data?.items ?? []);
+      if (data?.pagination) setPagination(data.pagination);
     } catch {
       setErrorMsg("Network error while searching profiles.");
     } finally {
@@ -97,20 +109,37 @@ export function DiscoveryWorkspace({
   }
 
   async function refreshAllLists() {
-    await runSearch(pagination.page);
-    const [recRes, slRes] = await Promise.all([
-      fetch("/api/discovery/recommendations"),
-      fetch("/api/shortlists"),
-    ]);
-    if (recRes.ok) {
-      const recData = (await recRes.json()) as {
-        recommendations?: RecommendationItem[];
-      };
-      setRecommendations(recData.recommendations ?? []);
+    try {
+      await runSearch(pagination.page);
+      const [recRes, slRes] = await Promise.all([
+        fetch("/api/discovery/recommendations", { cache: "no-store" }),
+        fetch("/api/shortlists", { cache: "no-store" }),
+      ]);
+      if (recRes.ok) {
+        const recData = await safeParseJson<{
+          recommendations?: RecommendationItem[];
+        }>(recRes);
+        setRecommendations(recData?.recommendations ?? []);
+      }
+      if (slRes.ok) {
+        const slData = await safeParseJson<{ items?: DiscoveryResultItem[] }>(slRes);
+        setShortlist(slData?.items ?? []);
+      }
+      lastPhotoRefreshMsRef.current = new Date().getTime();
+      photoRetryRef.current.clear();
+    } catch {
+      setErrorMsg("Network error while refreshing discovery lists.");
     }
-    if (slRes.ok) {
-      const slData = (await slRes.json()) as { items?: DiscoveryResultItem[] };
-      setShortlist(slData.items ?? []);
+  }
+
+  function handleTabChange(nextTab: "search" | "recommendations" | "shortlist") {
+    setTab(nextTab);
+    // QA-20: Refresh 60-second signed photo URLs when switching tabs after >45s
+    if (
+      lastPhotoRefreshMsRef.current > 0 &&
+      new Date().getTime() - lastPhotoRefreshMsRef.current > 45_000
+    ) {
+      void refreshAllLists();
     }
   }
 
@@ -124,18 +153,20 @@ export function DiscoveryWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ targetProfileId }),
       });
-      const data = (await res.json()) as {
+      const data = await safeParseJson<{
         shortlisted?: boolean;
         error?: { message?: string };
-      };
+      }>(res);
       if (!res.ok) {
-        setErrorMsg(data.error?.message || "Could not update shortlist.");
+        setErrorMsg(extractApiError(data, "Could not update shortlist."));
         return;
       }
       await refreshAllLists();
       setStatusMsg(
-        data.shortlisted ? "Added to your shortlist." : "Removed from shortlist."
+        data?.shortlisted ? "Added to your shortlist." : "Removed from shortlist."
       );
+    } catch {
+      setErrorMsg("Network error while updating shortlist. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -155,15 +186,17 @@ export function DiscoveryWorkspace({
             "Hello, I liked your profile and would be glad to connect respectfully on SAANJH.",
         }),
       });
-      const data = (await res.json()) as { error?: { message?: string } };
+      const data = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(data.error?.message || "Could not send interest.");
+        setErrorMsg(extractApiError(data, "Could not send interest."));
         return;
       }
       await refreshAllLists();
       setStatusMsg(
         "Interest sent! Contact details remain strictly private unless both sides later approve a separate contact-sharing request."
       );
+    } catch {
+      setErrorMsg("Network error while sending interest. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -182,15 +215,18 @@ export function DiscoveryWorkspace({
           reasonCategory: "not_interested",
         }),
       });
-      const data = (await res.json()) as { error?: { message?: string } };
+      const data = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(data.error?.message || "Could not block profile.");
+        setErrorMsg(extractApiError(data, "Could not block profile."));
         return;
       }
+      setConfirmBlockId(null);
       await refreshAllLists();
       setStatusMsg(
         "Profile blocked. Neither side can view or interact with each other."
       );
+    } catch {
+      setErrorMsg("Network error while blocking profile. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -212,9 +248,9 @@ export function DiscoveryWorkspace({
           description: reportDesc,
         }),
       });
-      const data = (await res.json()) as { error?: { message?: string } };
+      const data = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(data.error?.message || "Could not submit report.");
+        setErrorMsg(extractApiError(data, "Could not submit report."));
         return;
       }
       setReportingProfileId(null);
@@ -222,6 +258,8 @@ export function DiscoveryWorkspace({
       setStatusMsg(
         "Safety report submitted to our moderation queue. You may also block this profile for immediate separation."
       );
+    } catch {
+      setErrorMsg("Network error while submitting report. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -245,6 +283,12 @@ export function DiscoveryWorkspace({
             <img
               src={p.primaryPhotoBlurredUrl}
               alt={`${p.displayName} blurred teaser preview`}
+              onError={() => {
+                if (!photoRetryRef.current.has(p.id)) {
+                  photoRetryRef.current.add(p.id);
+                  void refreshAllLists();
+                }
+              }}
               className="h-24 w-20 shrink-0 rounded-2xl border border-gold/30 object-cover"
             />
           ) : (
@@ -342,16 +386,40 @@ export function DiscoveryWorkspace({
             )}
           </button>
 
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => handleBlock(p.id)}
-            className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-burgundy/25 bg-white px-3 py-2 text-xs text-charcoal-muted hover:text-burgundy"
-            title="Block this profile"
-          >
-            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-            Block
-          </button>
+          {confirmBlockId === p.id ? (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-burgundy/40 bg-ivory px-2.5 py-1">
+              <span className="text-xs font-medium text-burgundy">
+                Block {p.displayName}?
+              </span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => handleBlock(p.id)}
+                className="rounded-full bg-burgundy px-2.5 py-1 text-xs font-semibold text-white hover:bg-burgundy-dark disabled:opacity-60"
+              >
+                Confirm
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmBlockId(null)}
+                className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-charcoal hover:bg-ivory-light"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setConfirmBlockId(p.id)}
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-burgundy/25 bg-white px-3 py-2 text-xs text-charcoal-muted hover:text-burgundy"
+              title="Block this profile"
+            >
+              <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+              Block
+            </button>
+          )}
 
           <button
             type="button"
@@ -371,13 +439,21 @@ export function DiscoveryWorkspace({
   return (
     <div className="space-y-8">
       {/* Top Quick Nav & Tabs */}
+      <h2 className="sr-only">Member Discovery Views</h2>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div role="tablist" className="flex flex-wrap gap-2">
+        <div
+          role="tablist"
+          aria-label="Discovery sections"
+          className="flex flex-wrap gap-2"
+        >
           <button
+            id="discover-tab-search"
             type="button"
             role="tab"
             aria-selected={tab === "search"}
-            onClick={() => setTab("search")}
+            aria-controls="discover-tabpanel"
+            tabIndex={tab === "search" ? 0 : -1}
+            onClick={() => handleTabChange("search")}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-sm font-medium ${
               tab === "search"
                 ? "bg-burgundy text-white"
@@ -389,10 +465,13 @@ export function DiscoveryWorkspace({
           </button>
 
           <button
+            id="discover-tab-recommendations"
             type="button"
             role="tab"
             aria-selected={tab === "recommendations"}
-            onClick={() => setTab("recommendations")}
+            aria-controls="discover-tabpanel"
+            tabIndex={tab === "recommendations" ? 0 : -1}
+            onClick={() => handleTabChange("recommendations")}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-sm font-medium ${
               tab === "recommendations"
                 ? "bg-burgundy text-white"
@@ -404,10 +483,13 @@ export function DiscoveryWorkspace({
           </button>
 
           <button
+            id="discover-tab-shortlist"
             type="button"
             role="tab"
             aria-selected={tab === "shortlist"}
-            onClick={() => setTab("shortlist")}
+            aria-controls="discover-tabpanel"
+            tabIndex={tab === "shortlist" ? 0 : -1}
+            onClick={() => handleTabChange("shortlist")}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-sm font-medium ${
               tab === "shortlist"
                 ? "bg-burgundy text-white"
@@ -422,7 +504,7 @@ export function DiscoveryWorkspace({
         <div className="flex flex-wrap gap-2">
           <Link
             href="/interests"
-            className="inline-flex min-h-[42px] items-center rounded-full bg-gold px-4 py-2 text-sm font-medium text-white hover:bg-gold-dark"
+            className="inline-flex min-h-[42px] items-center rounded-full bg-gold-dark px-4 py-2 text-sm font-medium text-white hover:bg-burgundy"
           >
             Interests &amp; Notifications
           </Link>

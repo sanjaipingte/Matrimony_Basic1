@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { handleApiError } from "@/lib/http/api-helpers";
 import { getAuthenticatedSessionFromCookies } from "@/services/auth/session";
 import { searchDiscoverableProfiles } from "@/services/discovery/discovery-service";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function GET(request: NextRequest) {
   try {
@@ -37,5 +38,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
     return handleApiError(error);
+  } finally {
+    await flushStoreToPostgres().catch(() => undefined);
   }
 }

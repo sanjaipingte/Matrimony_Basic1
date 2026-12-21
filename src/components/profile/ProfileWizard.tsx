@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
 import {
   CheckCircle2,
   Eye,
@@ -72,6 +73,14 @@ export function ProfileWizard({
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const lastBundleRefreshMsRef = useRef<number>(0);
+  const photoRetryRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (lastBundleRefreshMsRef.current === 0) {
+      lastBundleRefreshMsRef.current = Date.now();
+    }
+  }, []);
 
   // Tab 1: Searchable Basics
   const [basics, setBasics] = useState({
@@ -167,10 +176,32 @@ export function ProfileWizard({
       : "";
 
   async function refreshBundle() {
-    const res = await fetch(`/api/profiles/me${querySuffix}`);
-    if (res.ok) {
-      const next = (await res.json()) as ProfileBundleProps;
-      setBundle(next);
+    try {
+      const res = await fetch(`/api/profiles/me${querySuffix}`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const next = await safeParseJson<ProfileBundleProps>(res);
+        if (next) {
+          setBundle(next);
+          lastBundleRefreshMsRef.current = new Date().getTime();
+          photoRetryRef.current.clear();
+        }
+      }
+    } catch {
+      // Keep current rendered bundle on transient refresh failure
+    }
+  }
+
+  function handleSelectTab(nextTab: WizardTab) {
+    setActiveTab(nextTab);
+    // QA-20: Refresh 60-second signed photo URLs when entering photo-bearing tabs after >45s
+    if (
+      (nextTab === "photos" || nextTab === "preview") &&
+      lastBundleRefreshMsRef.current > 0 &&
+      new Date().getTime() - lastBundleRefreshMsRef.current > 45_000
+    ) {
+      void refreshBundle();
     }
   }
 
@@ -188,9 +219,9 @@ export function ProfileWizard({
           heightCm: basics.heightCm.trim() ? Number(basics.heightCm) : null,
         }),
       });
-      const payload = (await res.json()) as { error?: { message?: string } };
+      const payload = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(payload.error?.message || "Could not save profile basics.");
+        setErrorMsg(extractApiError(payload, "Could not save profile basics."));
         return;
       }
       await refreshBundle();
@@ -225,9 +256,9 @@ export function ProfileWizard({
           },
         }),
       });
-      const payload = (await res.json()) as { error?: { message?: string } };
+      const payload = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(payload.error?.message || "Could not save private vault.");
+        setErrorMsg(extractApiError(payload, "Could not save private vault."));
         return;
       }
       await refreshBundle();
@@ -272,9 +303,9 @@ export function ProfileWizard({
           otherPreferences: prefs.otherPreferences,
         }),
       });
-      const payload = (await res.json()) as { error?: { message?: string } };
+      const payload = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(payload.error?.message || "Could not save preferences.");
+        setErrorMsg(extractApiError(payload, "Could not save preferences."));
         return;
       }
       await refreshBundle();
@@ -303,9 +334,9 @@ export function ProfileWizard({
         method: "POST",
         body: formData,
       });
-      const payload = (await res.json()) as { error?: { message?: string } };
+      const payload = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(payload.error?.message || "Photo upload failed.");
+        setErrorMsg(extractApiError(payload, "Photo upload failed."));
         return;
       }
       await refreshBundle();
@@ -333,12 +364,14 @@ export function ProfileWizard({
         body: JSON.stringify({ visibility }),
       });
       if (!res.ok) {
-        const payload = (await res.json()) as { error?: { message?: string } };
-        setErrorMsg(payload.error?.message || "Could not update photo visibility.");
+        const payload = await safeParseJson<{ error?: { message?: string } }>(res);
+        setErrorMsg(extractApiError(payload, "Could not update photo visibility."));
         return;
       }
       await refreshBundle();
       setStatusMsg("Photo privacy setting updated.");
+    } catch {
+      setErrorMsg("Network error while updating photo visibility.");
     } finally {
       setBusy(false);
     }
@@ -352,12 +385,14 @@ export function ProfileWizard({
         method: "DELETE",
       });
       if (!res.ok) {
-        const payload = (await res.json()) as { error?: { message?: string } };
-        setErrorMsg(payload.error?.message || "Could not remove photo.");
+        const payload = await safeParseJson<{ error?: { message?: string } }>(res);
+        setErrorMsg(extractApiError(payload, "Could not remove photo."));
         return;
       }
       await refreshBundle();
       setStatusMsg("Photo removed from private storage.");
+    } catch {
+      setErrorMsg("Network error while removing photo.");
     } finally {
       setBusy(false);
     }
@@ -375,9 +410,9 @@ export function ProfileWizard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action }),
       });
-      const payload = (await res.json()) as { error?: { message?: string } };
+      const payload = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(payload.error?.message || "Lifecycle action failed.");
+        setErrorMsg(extractApiError(payload, "Lifecycle action failed."));
         return;
       }
       await refreshBundle();
@@ -403,9 +438,9 @@ export function ProfileWizard({
           confirmDeletion,
         }),
       });
-      const payload = (await res.json()) as { error?: { message?: string } };
+      const payload = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(payload.error?.message || "Could not schedule deletion.");
+        setErrorMsg(extractApiError(payload, "Could not schedule deletion."));
         return;
       }
       await refreshBundle();
@@ -460,7 +495,7 @@ export function ProfileWizard({
             {!bundle.accountVerified ? (
               <Link
                 href="/verify"
-                className="inline-flex min-h-[42px] items-center rounded-full bg-gold px-4 py-2 text-sm font-medium text-white hover:bg-gold-dark"
+                className="inline-flex min-h-[42px] items-center rounded-full bg-gold-dark px-4 py-2 text-sm font-medium text-white hover:bg-burgundy"
               >
                 Verify OTP to Publish
               </Link>
@@ -475,7 +510,11 @@ export function ProfileWizard({
         </div>
 
         <div
+          role="progressbar"
           aria-label="Profile completion progress"
+          aria-valuenow={completion}
+          aria-valuemin={0}
+          aria-valuemax={100}
           className="mt-5 h-2.5 w-full overflow-hidden rounded-full bg-ivory"
         >
           <div
@@ -509,10 +548,12 @@ export function ProfileWizard({
           return (
             <button
               key={tab.id}
+              id={`profile-tab-${tab.id}`}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setActiveTab(tab.id)}
+              tabIndex={active ? 0 : -1}
+              onClick={() => handleSelectTab(tab.id)}
               className={`flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-sm font-medium transition-colors ${
                 active
                   ? "border-burgundy bg-burgundy text-white"
@@ -848,6 +889,9 @@ export function ProfileWizard({
       {/* TAB 2: PRIVATE VAULT */}
       {activeTab === "private" ? (
         <div className="rounded-3xl border border-gold/35 bg-white p-6 shadow-xs sm:p-8">
+          <h2 className="mb-4 font-heading text-3xl font-semibold text-burgundy">
+            Private Contact &amp; Family Vault
+          </h2>
           <div className="flex items-start gap-3 rounded-2xl border border-burgundy/25 bg-ivory p-4 text-sm text-charcoal">
             <Lock
               className="mt-0.5 h-5 w-5 shrink-0 text-burgundy"
@@ -1110,6 +1154,7 @@ export function ProfileWizard({
                     <button
                       key={opt.value}
                       type="button"
+                      aria-pressed={selected}
                       disabled={!canManagePrefs}
                       onClick={() => {
                         const next = selected
@@ -1189,7 +1234,8 @@ export function ProfileWizard({
               Uploaded photos are stripped of EXIF/GPS metadata, saved in
               private storage (never <code>public/</code>), blurred
               server-side by default, and delivered only via 60-second signed
-              URLs.
+              URLs. Local private storage is active now; external cloud object
+              storage integration is pending for production.
             </p>
           </div>
 
@@ -1255,6 +1301,12 @@ export function ProfileWizard({
                       <img
                         src={photo.blurredUrl}
                         alt="Server-generated blurred preview"
+                        onError={() => {
+                          if (!photoRetryRef.current.has(`blur-${photo.id}`)) {
+                            photoRetryRef.current.add(`blur-${photo.id}`);
+                            void refreshBundle();
+                          }
+                        }}
                         className="aspect-[3/4] w-full rounded-xl border border-gold/30 object-cover"
                       />
                     </div>
@@ -1267,6 +1319,12 @@ export function ProfileWizard({
                         <img
                           src={photo.originalUrl}
                           alt="Private original preview visible only to authorized owner"
+                          onError={() => {
+                            if (!photoRetryRef.current.has(`orig-${photo.id}`)) {
+                              photoRetryRef.current.add(`orig-${photo.id}`);
+                              void refreshBundle();
+                            }
+                          }}
                           className="aspect-[3/4] w-full rounded-xl border border-gold/30 object-cover"
                         />
                       ) : (
@@ -1277,37 +1335,45 @@ export function ProfileWizard({
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                    <select
-                      aria-label="Photo visibility setting"
-                      value={photo.visibility}
-                      onChange={(e) =>
-                        handlePhotoVisibilityChange(
-                          photo.id,
-                          e.target.value as PhotoVisibility
-                        )
-                      }
-                      className="rounded-lg border border-gold/45 bg-white px-3 py-1.5 text-xs"
-                    >
-                      <option value="blurred">Blurred Teaser</option>
-                      <option value="after_mutual_interest">
-                        After Mutual Interest
-                      </option>
-                      <option value="by_owner_approval">
-                        By Owner Approval
-                      </option>
-                      <option value="hidden">Hidden</option>
-                    </select>
+                  {canUploadPhotos ? (
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                      <select
+                        aria-label="Photo visibility setting"
+                        disabled={busy}
+                        value={photo.visibility}
+                        onChange={(e) =>
+                          handlePhotoVisibilityChange(
+                            photo.id,
+                            e.target.value as PhotoVisibility
+                          )
+                        }
+                        className="rounded-lg border border-gold/45 bg-white px-3 py-1.5 text-xs disabled:opacity-60"
+                      >
+                        <option value="blurred">Blurred Teaser</option>
+                        <option value="after_mutual_interest">
+                          After Mutual Interest
+                        </option>
+                        <option value="by_owner_approval">
+                          By Owner Approval
+                        </option>
+                        <option value="hidden">Hidden</option>
+                      </select>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDeletePhoto(photo.id)}
-                      className="inline-flex items-center gap-1 rounded-full border border-burgundy/35 bg-white px-3 py-1.5 text-xs font-medium text-burgundy hover:bg-ivory"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Remove
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleDeletePhoto(photo.id)}
+                        className="inline-flex items-center gap-1 rounded-full border border-burgundy/35 bg-white px-3 py-1.5 text-xs font-medium text-burgundy hover:bg-ivory disabled:opacity-60"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-xs text-charcoal-muted">
+                      Visibility: <strong>{photo.visibility.replace(/_/g, " ")}</strong>
+                    </p>
+                  )}
                 </article>
               ))}
             </div>
@@ -1422,7 +1488,7 @@ export function ProfileWizard({
                       type="button"
                       disabled={busy}
                       onClick={() => handleLifecycle("resume")}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-gold px-4 py-2.5 text-sm font-medium text-white hover:bg-gold-dark"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-gold-dark px-4 py-2.5 text-sm font-medium text-white hover:bg-burgundy"
                     >
                       <PlayCircle className="h-4 w-4" aria-hidden="true" />
                       Resume
@@ -1457,7 +1523,11 @@ export function ProfileWizard({
                       revokes all family delegations, and schedules permanent
                       purge after a 30-day approved retention window.
                     </p>
+                    <label htmlFor="account-delete-reason" className="sr-only">
+                      Reason for requesting account deletion
+                    </label>
                     <input
+                      id="account-delete-reason"
                       type="text"
                       required
                       value={deleteReason}

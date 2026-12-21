@@ -1,12 +1,36 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AppServiceError } from "@/services/auth/crypto";
 
+export const NO_STORE_HEADERS = {
+  "Cache-Control": "private, no-store",
+} as const;
+
+/**
+ * Resolves the client IP prioritizing platform-verified proxy headers over
+ * spoofable leftmost x-forwarded-for values.
+ */
 export function getClientIp(request: NextRequest): string | null {
+  const cfIp = request.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+
+  const vercelIp = request.headers.get("x-vercel-forwarded-for")?.trim();
+  if (vercelIp) {
+    return vercelIp.split(",")[0]?.trim() || null;
+  }
+
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || null;
+    const hops = forwarded
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    // Prefer the rightmost proxy-appended hop over a client-forged leftmost value
+    return hops[hops.length - 1] || null;
   }
-  return request.headers.get("x-real-ip") || null;
+  return null;
 }
 
 export async function parseJsonBody(request: NextRequest): Promise<unknown> {
@@ -31,7 +55,7 @@ export function handleApiError(error: unknown): NextResponse {
           ...(error.details ? { details: error.details } : {}),
         },
       },
-      { status: error.statusCode }
+      { status: error.statusCode, headers: NO_STORE_HEADERS }
     );
   }
 
@@ -42,6 +66,6 @@ export function handleApiError(error: unknown): NextResponse {
         message: "An unexpected server error occurred. Please try again.",
       },
     },
-    { status: 500 }
+    { status: 500, headers: NO_STORE_HEADERS }
   );
 }

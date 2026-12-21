@@ -9,6 +9,7 @@ import {
   listMemberInterests,
   sendInterest,
 } from "@/services/discovery/discovery-service";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,6 +26,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(data, { status: 200 });
   } catch (error) {
     return handleApiError(error);
+  } finally {
+    await flushStoreToPostgres().catch(() => undefined);
   }
 }
 
@@ -39,6 +42,7 @@ export async function POST(request: NextRequest) {
     }
     const body = await parseJsonBody(request);
     const interest = sendInterest(session.userId, body, getClientIp(request));
+    await flushStoreToPostgres();
     return NextResponse.json({ interest }, { status: 201 });
   } catch (error) {
     return handleApiError(error);

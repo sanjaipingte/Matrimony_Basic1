@@ -10,6 +10,7 @@ import {
   assignMatchmakerCase,
   getScopedMatchmakerCaseDetail,
 } from "@/services/admin/admin-service";
+import { flushStoreToPostgres } from "@/services/persistence/dev-store";
 
 export async function GET(
   _request: NextRequest,
@@ -53,6 +54,7 @@ export async function POST(
       body,
       getClientIp(request)
     );
+    await flushStoreToPostgres();
     return NextResponse.json({ note }, { status: 201 });
   } catch (error) {
     return handleApiError(error);
@@ -79,6 +81,7 @@ export async function PATCH(
       body,
       getClientIp(request)
     );
+    await flushStoreToPostgres();
     return NextResponse.json({ caseRecord: updated }, { status: 200 });
   } catch (error) {
     return handleApiError(error);

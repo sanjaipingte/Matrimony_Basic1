@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, KeyRound } from "lucide-react";
+import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
 
 interface RecoveryChallengeState {
   challengeId: string;
@@ -34,11 +35,11 @@ export function RecoverAccountForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      const payload = (await res.json()) as RecoveryChallengeState & {
-        error?: { message?: string };
-      };
-      if (!res.ok) {
-        setError(payload.error?.message || "Could not send recovery code.");
+      const payload = await safeParseJson<
+        RecoveryChallengeState & { error?: { message?: string } }
+      >(res);
+      if (!res.ok || !payload?.challengeId) {
+        setError(extractApiError(payload, "Could not send recovery code."));
         return;
       }
       setChallenge(payload);
@@ -65,16 +66,16 @@ export function RecoverAccountForm() {
           newPassword,
         }),
       });
-      const payload = (await res.json()) as {
+      const payload = await safeParseJson<{
         message?: string;
         error?: { message?: string };
-      };
+      }>(res);
       if (!res.ok) {
-        setError(payload.error?.message || "Could not reset password.");
+        setError(extractApiError(payload, "Could not reset password."));
         return;
       }
       setSuccessMessage(
-        payload.message || "Password updated. You may now sign in."
+        payload?.message || "Password updated. You may now sign in."
       );
       setChallenge(null);
     } catch {
@@ -155,7 +156,8 @@ export function RecoverAccountForm() {
             {challenge.adapterMode === "development" &&
             challenge.devPreviewCode ? (
               <p className="mt-2 rounded-xl bg-white px-3 py-2 text-xs text-burgundy">
-                <strong>[DEV ADAPTER ONLY]</strong> Local verification code:{" "}
+                <strong>Pending Live Email Gateway (Dev Preview):</strong>{" "}
+                {challenge.providerNotice} Code:{" "}
                 <code className="font-mono text-sm font-bold">
                   {challenge.devPreviewCode}
                 </code>
@@ -217,6 +219,19 @@ export function RecoverAccountForm() {
             className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-burgundy px-6 py-3 text-base font-medium text-white hover:bg-burgundy-dark disabled:opacity-60"
           >
             {busy ? "Resetting Password..." : "Verify OTP & Update Password"}
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setChallenge(null);
+              setCode("");
+              setError(null);
+            }}
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-burgundy/35 bg-white px-5 py-2.5 text-sm font-medium text-burgundy hover:bg-ivory disabled:opacity-60"
+          >
+            Request New Code / Use Different Email
           </button>
         </form>
       )}

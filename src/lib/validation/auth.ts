@@ -104,7 +104,12 @@ export const loginSchema = z
 export const sendOtpSchema = z
   .object({
     channel: z.enum(["email", "phone"]),
-    purpose: z.enum(["verify_email", "verify_phone", "password_recovery"]),
+    purpose: z.enum([
+      "verify_email",
+      "verify_phone",
+      "password_recovery",
+      "admin_mfa",
+    ]),
     target: z.string().trim().min(3).max(160).optional(),
   })
   .strict();
@@ -113,7 +118,12 @@ export const verifyOtpSchema = z
   .object({
     challengeId: z.string().uuid("Invalid verification challenge ID."),
     channel: z.enum(["email", "phone"]),
-    purpose: z.enum(["verify_email", "verify_phone", "password_recovery"]),
+    purpose: z.enum([
+      "verify_email",
+      "verify_phone",
+      "password_recovery",
+      "admin_mfa",
+    ]),
     code: z
       .string()
       .trim()

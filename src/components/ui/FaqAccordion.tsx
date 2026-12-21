@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { FaqItem } from "@/config/faqs";
 
@@ -11,6 +11,7 @@ interface FaqAccordionProps {
 export function FaqAccordion({ items }: FaqAccordionProps) {
   const [openId, setOpenId] = useState<string | null>(items[0]?.id ?? null);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const categories = [
     "All",
@@ -22,6 +23,37 @@ export function FaqAccordion({ items }: FaqAccordionProps) {
       ? items
       : items.filter((item) => item.category === selectedCategory);
 
+  function selectCategory(category: string) {
+    setSelectedCategory(category);
+    const firstInCat =
+      category === "All"
+        ? items[0]
+        : items.find((i) => i.category === category);
+    setOpenId(firstInCat?.id ?? null);
+  }
+
+  function handleTabKeyDown(
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) {
+    let nextIdx: number | null = null;
+    if (e.key === "ArrowRight") nextIdx = (index + 1) % categories.length;
+    else if (e.key === "ArrowLeft")
+      nextIdx = (index - 1 + categories.length) % categories.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = categories.length - 1;
+
+    if (nextIdx !== null) {
+      e.preventDefault();
+      selectCategory(categories[nextIdx]);
+      tabRefs.current[nextIdx]?.focus();
+    }
+  }
+
+  const activeCategorySlug = selectedCategory
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+
   return (
     <div>
       <div
@@ -29,22 +61,23 @@ export function FaqAccordion({ items }: FaqAccordionProps) {
         aria-label="Filter safety questions by category"
         className="mb-8 flex flex-wrap gap-2"
       >
-        {categories.map((category) => {
+        {categories.map((category, index) => {
           const active = selectedCategory === category;
+          const catSlug = category.toLowerCase().replace(/[^a-z0-9]+/g, "-");
           return (
             <button
               key={category}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              id={`faq-tab-${catSlug}`}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => {
-                setSelectedCategory(category);
-                const firstInCat =
-                  category === "All"
-                    ? items[0]
-                    : items.find((i) => i.category === category);
-                setOpenId(firstInCat?.id ?? null);
-              }}
+              aria-controls="faq-category-tabpanel"
+              tabIndex={active ? 0 : -1}
+              onKeyDown={(e) => handleTabKeyDown(e, index)}
+              onClick={() => selectCategory(category)}
               className={`min-h-[42px] rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                 active
                   ? "bg-burgundy text-white"
@@ -57,7 +90,12 @@ export function FaqAccordion({ items }: FaqAccordionProps) {
         })}
       </div>
 
-      <div className="space-y-3">
+      <div
+        id="faq-category-tabpanel"
+        role="tabpanel"
+        aria-labelledby={`faq-tab-${activeCategorySlug}`}
+        className="space-y-3"
+      >
         {visibleItems.map((item) => {
           const isOpen = openId === item.id;
           const panelId = `faq-panel-${item.id}`;

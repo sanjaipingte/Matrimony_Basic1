@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCircle2, Lock, ShieldCheck, XCircle } from "lucide-react";
 import { formatDateTimeIst } from "@/lib/format/date";
+import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
 import type {
   ConsentRecord,
   ContactShareField,
@@ -54,9 +55,16 @@ export function ConsentWorkspace({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   async function refresh() {
-    const res = await fetch("/api/consent/contact-requests");
-    if (res.ok) {
-      setDashboard(await res.json());
+    try {
+      const res = await fetch("/api/consent/contact-requests", {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const next = await safeParseJson<ConsentWorkspaceProps["initialDashboard"]>(res);
+        if (next) setDashboard(next);
+      }
+    } catch {
+      // Keep current rendered dashboard on transient refresh failure
     }
   }
 
@@ -78,9 +86,9 @@ export function ConsentWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, approvedFields }),
       });
-      const data = (await res.json()) as { error?: { message?: string } };
+      const data = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
-        setErrorMsg(data.error?.message || "Could not update consent.");
+        setErrorMsg(extractApiError(data, "Could not update consent."));
         return;
       }
       await refresh();
@@ -91,6 +99,8 @@ export function ConsentWorkspace({
             ? "Exact approved contact fields released."
             : "Contact-sharing request declined."
       );
+    } catch {
+      setErrorMsg("Network error while updating consent. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -99,16 +109,24 @@ export function ConsentWorkspace({
   async function handleRevokePhoto(viewerProfileId: string) {
     setBusy(true);
     setErrorMsg(null);
+    setStatusMsg(null);
     try {
       const res = await fetch("/api/consent/photo-reveal", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ viewerProfileId, action: "revoke" }),
       });
-      if (res.ok) {
-        await refresh();
-        setStatusMsg("Photo reveal access revoked immediately.");
+      const data = await safeParseJson<{ error?: { message?: string } }>(res);
+      if (!res.ok) {
+        setErrorMsg(
+          extractApiError(data, "Could not revoke photo reveal access.")
+        );
+        return;
       }
+      await refresh();
+      setStatusMsg("Photo reveal access revoked immediately.");
+    } catch {
+      setErrorMsg("Network error while revoking photo access. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -130,13 +148,30 @@ export function ConsentWorkspace({
           whatsappOptIn: notifPrefs.whatsappOptIn,
         }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as {
-          preferences: NotificationPreferenceRecord;
-        };
-        setNotifPrefs(data.preferences);
-        setStatusMsg("Notification & WhatsApp opt-in preferences saved.");
+      const data = await safeParseJson<{
+        preferences?: NotificationPreferenceRecord;
+        error?: { message?: string };
+      }>(res);
+      if (!res.ok || !data?.preferences) {
+        setErrorMsg(
+          extractApiError(data, "Could not save notification preferences.")
+        );
+        return;
       }
+      setNotifPrefs(data.preferences);
+      const hasExternalEnabled =
+        data.preferences.emailEnabled ||
+        data.preferences.smsEnabled ||
+        data.preferences.whatsappOptIn;
+      setStatusMsg(
+        hasExternalEnabled
+          ? "Notification preferences saved. In-app alerts are active now; live external Email, SMS, and WhatsApp gateway delivery is currently pending integration and will activate automatically once connected."
+          : "Notification preferences saved. In-app notifications are active now."
+      );
+    } catch {
+      setErrorMsg(
+        "Network error while saving notification preferences. Please try again."
+      );
     } finally {
       setBusy(false);
     }
@@ -351,6 +386,67 @@ export function ConsentWorkspace({
                           </dd>
                         </div>
                       ) : null}
+                      {releasedFields.family_details_private ? (
+                        <div className="sm:col-span-2">
+                          <dt className="text-xs font-semibold text-gold-dark">
+                            Approved Private Family Details
+                          </dt>
+                          <dd className="mt-1 space-y-1 text-charcoal">
+                            {releasedFields.family_details_private
+                              .fatherOccupation ? (
+                              <p>
+                                Father&apos;s Occupation:{" "}
+                                {
+                                  releasedFields.family_details_private
+                                    .fatherOccupation
+                                }
+                              </p>
+                            ) : null}
+                            {releasedFields.family_details_private
+                              .motherOccupation ? (
+                              <p>
+                                Mother&apos;s Occupation:{" "}
+                                {
+                                  releasedFields.family_details_private
+                                    .motherOccupation
+                                }
+                              </p>
+                            ) : null}
+                            {releasedFields.family_details_private
+                              .siblingsSummary ? (
+                              <p>
+                                Siblings:{" "}
+                                {
+                                  releasedFields.family_details_private
+                                    .siblingsSummary
+                                }
+                              </p>
+                            ) : null}
+                            {releasedFields.family_details_private
+                              .familyValuesNote ? (
+                              <p>
+                                Family Values:{" "}
+                                {
+                                  releasedFields.family_details_private
+                                    .familyValuesNote
+                                }
+                              </p>
+                            ) : null}
+                            {!releasedFields.family_details_private
+                              .fatherOccupation &&
+                            !releasedFields.family_details_private
+                              .motherOccupation &&
+                            !releasedFields.family_details_private
+                              .siblingsSummary &&
+                            !releasedFields.family_details_private
+                              .familyValuesNote ? (
+                              <p className="text-charcoal-muted">
+                                Approved (no private family notes entered yet).
+                              </p>
+                            ) : null}
+                          </dd>
+                        </div>
+                      ) : null}
                     </dl>
                   ) : (
                     <p className="mt-2 text-xs text-charcoal-muted">
@@ -429,7 +525,7 @@ export function ConsentWorkspace({
               />
               In-app notifications
             </label>
-            <label className="flex items-center gap-2.5">
+            <label className="flex flex-wrap items-center gap-2.5">
               <input
                 type="checkbox"
                 checked={notifPrefs.emailEnabled}
@@ -438,9 +534,12 @@ export function ConsentWorkspace({
                 }
                 className="accent-burgundy"
               />
-              Safe transactional email alerts
+              <span>Safe transactional email alerts</span>
+              <span className="rounded-full border border-gold/45 bg-ivory px-2 py-0.5 text-[11px] font-medium text-burgundy">
+                Gateway pending integration
+              </span>
             </label>
-            <label className="flex items-center gap-2.5">
+            <label className="flex flex-wrap items-center gap-2.5">
               <input
                 type="checkbox"
                 checked={notifPrefs.smsEnabled}
@@ -449,9 +548,12 @@ export function ConsentWorkspace({
                 }
                 className="accent-burgundy"
               />
-              Safe SMS alerts
+              <span>Safe SMS alerts</span>
+              <span className="rounded-full border border-gold/45 bg-ivory px-2 py-0.5 text-[11px] font-medium text-burgundy">
+                Gateway pending integration
+              </span>
             </label>
-            <label className="flex items-center gap-2.5 font-medium text-burgundy">
+            <label className="flex flex-wrap items-center gap-2.5 font-medium text-burgundy">
               <input
                 type="checkbox"
                 checked={notifPrefs.whatsappOptIn}
@@ -463,9 +565,21 @@ export function ConsentWorkspace({
                 }
                 className="accent-burgundy"
               />
-              Explicitly opt in to safe WhatsApp updates (off by default)
+              <span>Explicitly opt in to safe WhatsApp updates (off by default)</span>
+              <span className="rounded-full border border-gold/45 bg-ivory px-2 py-0.5 text-[11px] font-medium text-burgundy">
+                Gateway pending integration
+              </span>
             </label>
           </div>
+          {notifPrefs.emailEnabled ||
+          notifPrefs.smsEnabled ||
+          notifPrefs.whatsappOptIn ? (
+            <p className="rounded-xl border border-gold/35 bg-ivory-light px-3.5 py-2.5 text-xs text-charcoal-muted">
+              Your external channel choices are saved to your account now. Live
+              Email, SMS, and WhatsApp gateway delivery is pending external
+              vendor integration; in-app notifications work immediately.
+            </p>
+          ) : null}
           <button
             type="submit"
             disabled={busy}

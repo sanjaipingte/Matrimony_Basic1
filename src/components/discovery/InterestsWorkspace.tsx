@@ -14,6 +14,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { formatDateIst, formatDateTimeIst } from "@/lib/format/date";
+import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
 import type {
   BlockRecord,
   ContactShareField,
@@ -69,32 +70,42 @@ export function InterestsWorkspace({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   async function refreshAll() {
-    const [intRes, blkRes, notRes] = await Promise.all([
-      fetch("/api/interests", { cache: "no-store" }),
-      fetch("/api/safety/blocks", { cache: "no-store" }),
-      fetch("/api/notifications", { cache: "no-store" }),
-    ]);
-    if (intRes.ok) {
-      const data = (await intRes.json()) as {
-        sent: EnrichedInterestItem[];
-        received: EnrichedInterestItem[];
-        mutual: EnrichedInterestItem[];
-      };
-      setSent(data.sent);
-      setReceived(data.received);
-      setMutual(data.mutual);
-    }
-    if (blkRes.ok) {
-      const data = (await blkRes.json()) as {
-        blocks: InterestsWorkspaceProps["initialBlocks"];
-      };
-      setBlocks(data.blocks);
-    }
-    if (notRes.ok) {
-      const data = (await notRes.json()) as {
-        notifications: NotificationRecord[];
-      };
-      setNotifications(data.notifications);
+    try {
+      const [intRes, blkRes, notRes] = await Promise.all([
+        fetch("/api/interests", { cache: "no-store" }),
+        fetch("/api/safety/blocks", { cache: "no-store" }),
+        fetch("/api/notifications", { cache: "no-store" }),
+      ]);
+      if (intRes.ok) {
+        const data = await safeParseJson<{
+          sent: EnrichedInterestItem[];
+          received: EnrichedInterestItem[];
+          mutual: EnrichedInterestItem[];
+        }>(intRes);
+        if (data) {
+          setSent(data.sent);
+          setReceived(data.received);
+          setMutual(data.mutual);
+        }
+      }
+      if (blkRes.ok) {
+        const data = await safeParseJson<{
+          blocks: InterestsWorkspaceProps["initialBlocks"];
+        }>(blkRes);
+        if (data?.blocks) {
+          setBlocks(data.blocks);
+        }
+      }
+      if (notRes.ok) {
+        const data = await safeParseJson<{
+          notifications: NotificationRecord[];
+        }>(notRes);
+        if (data?.notifications) {
+          setNotifications(data.notifications);
+        }
+      }
+    } catch {
+      // Preserve current lists on transient refresh failure
     }
   }
 
@@ -111,21 +122,23 @@ export function InterestsWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action }),
       });
-      const data = (await res.json()) as {
+      const data = await safeParseJson<{
         contactDisclosureNotice?: string;
         error?: { message?: string };
-      };
+      }>(res);
       if (!res.ok) {
-        setErrorMsg(data.error?.message || "Could not update interest.");
+        setErrorMsg(extractApiError(data, "Could not update interest."));
         return;
       }
       await refreshAll();
       setStatusMsg(
         action === "accept"
-          ? data.contactDisclosureNotice ||
+          ? data?.contactDisclosureNotice ||
               "Interest accepted. Contact details stay hidden until separate mutual approval."
           : `Interest ${action === "decline" ? "declined" : "withdrawn"}.`
       );
+    } catch {
+      setErrorMsg("Network error while updating interest. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -144,16 +157,20 @@ export function InterestsWorkspace({
           requestedFields: selectedFields,
         }),
       });
-      const data = (await res.json()) as { error?: { message?: string } };
+      const data = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
         setErrorMsg(
-          data.error?.message || "Could not submit contact-sharing request."
+          extractApiError(data, "Could not submit contact-sharing request.")
         );
         return;
       }
       setRequestingProfileId(null);
       setStatusMsg(
         "Contact-sharing request sent! Track approvals and released fields in your Consent Centre."
+      );
+    } catch {
+      setErrorMsg(
+        "Network error while submitting contact request. Please try again."
       );
     } finally {
       setBusy(false);
@@ -173,10 +190,10 @@ export function InterestsWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ viewerProfileId, action }),
       });
-      const data = (await res.json()) as { error?: { message?: string } };
+      const data = await safeParseJson<{ error?: { message?: string } }>(res);
       if (!res.ok) {
         setErrorMsg(
-          data.error?.message || "Could not update photo reveal consent."
+          extractApiError(data, "Could not update photo reveal consent.")
         );
         return;
       }
@@ -184,6 +201,10 @@ export function InterestsWorkspace({
         action === "grant"
           ? "Photo reveal permission granted for this match. You can revoke it anytime in Consent Centre."
           : "Photo reveal permission revoked immediately."
+      );
+    } catch {
+      setErrorMsg(
+        "Network error while updating photo reveal consent. Please try again."
       );
     } finally {
       setBusy(false);
@@ -193,28 +214,47 @@ export function InterestsWorkspace({
   async function handleUnblock(targetProfileId: string) {
     setBusy(true);
     setErrorMsg(null);
+    setStatusMsg(null);
     try {
       const res = await fetch(
         `/api/safety/blocks?targetProfileId=${encodeURIComponent(targetProfileId)}`,
         { method: "DELETE" }
       );
-      if (res.ok) {
-        await refreshAll();
-        setStatusMsg("Profile unblocked.");
+      if (!res.ok) {
+        const data = await safeParseJson<{ error?: { message?: string } }>(res);
+        setErrorMsg(extractApiError(data, "Could not unblock profile."));
+        return;
       }
+      await refreshAll();
+      setStatusMsg("Profile unblocked.");
+    } catch {
+      setErrorMsg("Network error while unblocking profile. Please try again.");
     } finally {
       setBusy(false);
     }
   }
 
   async function handleMarkRead(notificationId: string) {
-    const res = await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ notificationId }),
-    });
-    if (res.ok) {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notificationId }),
+      });
+      if (!res.ok) {
+        const data = await safeParseJson<{ error?: { message?: string } }>(res);
+        setErrorMsg(
+          extractApiError(data, "Could not mark notification as read.")
+        );
+        return;
+      }
       await refreshAll();
+    } catch {
+      setErrorMsg("Network error while updating notification.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -395,8 +435,13 @@ export function InterestsWorkspace({
 
   return (
     <div className="space-y-8">
+      <h2 className="sr-only">Interests, Notifications and Blocked Profiles</h2>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div role="tablist" className="flex flex-wrap gap-2">
+        <div
+          role="tablist"
+          aria-label="Interests and notifications views"
+          className="flex flex-wrap gap-2"
+        >
           {(
             [
               {
