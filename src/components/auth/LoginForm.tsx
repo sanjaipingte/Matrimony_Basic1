@@ -6,7 +6,11 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
 
-export function LoginForm() {
+export function LoginForm({
+  verificationDisabled = false,
+}: {
+  verificationDisabled?: boolean;
+}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,6 +38,7 @@ export function LoginForm() {
         return;
       }
 
+      window.dispatchEvent(new Event("saanjh:session-updated"));
       if (payload?.account?.accountStatus === "pending_verification") {
         router.push("/verify");
       } else {
@@ -53,6 +58,20 @@ export function LoginForm() {
       className="space-y-5 rounded-3xl border border-gold/35 bg-white p-6 shadow-sm sm:p-8"
       noValidate
     >
+      {verificationDisabled ? (
+        <div
+          role="status"
+          className="rounded-2xl border border-gold/45 bg-ivory px-4 py-3 text-xs text-charcoal sm:text-sm"
+        >
+          <strong className="text-burgundy">
+            Sign In Verification Temporarily Disabled:
+          </strong>{" "}
+          Verification checks are disabled for now and will be enabled later.
+          Enter your email and password to sign in and save your access details
+          in the database.
+        </div>
+      ) : null}
+
       <div>
         <label
           htmlFor="login-email"

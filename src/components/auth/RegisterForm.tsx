@@ -9,9 +9,13 @@ import type { OnboardingMode } from "@/types/database";
 
 interface RegisterFormProps {
   initialMode?: OnboardingMode;
+  verificationDisabled?: boolean;
 }
 
-export function RegisterForm({ initialMode = "individual" }: RegisterFormProps) {
+export function RegisterForm({
+  initialMode = "individual",
+  verificationDisabled = false,
+}: RegisterFormProps) {
   const router = useRouter();
   const [onboardingMode, setOnboardingMode] =
     useState<OnboardingMode>(initialMode);
@@ -49,13 +53,19 @@ export function RegisterForm({ initialMode = "individual" }: RegisterFormProps) 
         }),
       });
       const payload = await safeParseJson<{
+        account?: { accountStatus?: string };
         error?: { message?: string };
       }>(res);
       if (!res.ok) {
         setError(extractApiError(payload, "Could not complete registration."));
         return;
       }
-      router.push("/verify");
+      window.dispatchEvent(new Event("saanjh:session-updated"));
+      if (payload?.account?.accountStatus === "active") {
+        router.push("/onboarding");
+      } else {
+        router.push("/verify");
+      }
       router.refresh();
     } catch {
       setError("Network error while registering. Please try again.");
@@ -70,6 +80,20 @@ export function RegisterForm({ initialMode = "individual" }: RegisterFormProps) 
       className="space-y-6 rounded-3xl border border-gold/35 bg-white p-6 shadow-sm sm:p-8"
       noValidate
     >
+      {verificationDisabled ? (
+        <div
+          role="status"
+          className="rounded-2xl border border-gold/45 bg-ivory px-4 py-3 text-xs text-charcoal sm:text-sm"
+        >
+          <strong className="text-burgundy">
+            Verification Temporarily Disabled:
+          </strong>{" "}
+          Email and mobile OTP verification is disabled for now and will be
+          enabled later. Completing this form saves and activates your free
+          profile directly in the database.
+        </div>
+      ) : null}
+
       <div>
         <span className="block text-sm font-semibold text-burgundy">
           How are you joining SAANJH?
@@ -319,14 +343,18 @@ export function RegisterForm({ initialMode = "individual" }: RegisterFormProps) 
       >
         <Lock className="h-4 w-4" aria-hidden="true" />
         {submitting
-          ? "Creating Account..."
-          : "Create Account & Continue to OTP Verification"}
+          ? "Saving Free Profile..."
+          : verificationDisabled
+            ? "Create Your Free Profile"
+            : "Create Account & Continue to OTP Verification"}
       </button>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gold/25 pt-4 text-sm text-charcoal-muted">
         <span className="inline-flex items-center gap-1.5 text-xs">
           <ShieldCheck className="h-4 w-4 text-gold-dark" aria-hidden="true" />
-          Unverified accounts stay in draft until OTP verification.
+          {verificationDisabled
+            ? "OTP verification is disabled for now — your free profile saves immediately."
+            : "Unverified accounts stay in draft until OTP verification."}
         </span>
         <Link
           href="/login"

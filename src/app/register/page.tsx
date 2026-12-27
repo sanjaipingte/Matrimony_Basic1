@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import React from "react";
 import { ShieldCheck } from "lucide-react";
+import { isAuthVerificationDisabled } from "@/config/features";
 import { PageHero } from "@/components/ui/PageHero";
 import { RegisterForm } from "@/components/auth/RegisterForm";
 import type { OnboardingMode } from "@/types/database";
@@ -8,8 +9,10 @@ import type { OnboardingMode } from "@/types/database";
 export const metadata: Metadata = {
   title: "Create Your Free Account",
   description:
-    "Register for SAANJH Matrimony as an eligible adult or a separate family manager account with versioned consent and OTP channel verification.",
+    "Register for SAANJH Matrimony as an eligible adult or a separate family manager account with versioned consent and privacy defaults.",
 };
+
+export const dynamic = "force-dynamic";
 
 export default async function RegisterPage({
   searchParams,
@@ -19,20 +22,28 @@ export default async function RegisterPage({
   const params = await searchParams;
   const initialMode: OnboardingMode =
     params.mode === "family_manager" ? "family_manager" : "individual";
+  const verificationDisabled = isAuthVerificationDisabled();
 
   return (
     <>
       <PageHero
         eyebrow="Account Registration"
         title="Begin With Privacy &amp; Consent Built In"
-        description="Create your free adult account or a separate family manager login. Your phone and email remain strictly private and require OTP channel verification before any profile can leave draft status."
+        description={
+          verificationDisabled
+            ? "Create your free adult profile or a separate family manager account. Verification is temporarily disabled for now — your account and free profile are saved directly to the database."
+            : "Create your free adult account or a separate family manager login. Your phone and email remain strictly private and require OTP channel verification before any profile can leave draft status."
+        }
       />
 
       <section className="bg-ivory-light py-14 sm:py-18">
         <div className="saanjh-container">
           <div className="grid items-start gap-10 lg:grid-cols-12">
             <div className="lg:col-span-8">
-              <RegisterForm initialMode={initialMode} />
+              <RegisterForm
+                initialMode={initialMode}
+                verificationDisabled={verificationDisabled}
+              />
             </div>
 
             <aside className="space-y-5 lg:col-span-4">
@@ -45,8 +56,9 @@ export default async function RegisterPage({
                 </div>
                 <ol className="mt-4 list-decimal space-y-2.5 pl-5 text-sm text-charcoal-muted">
                   <li>
-                    Verify your email and/or mobile channel using an expiring,
-                    rate-limited 6-digit OTP.
+                    {verificationDisabled
+                      ? "Your account and free profile are saved immediately to the SAANJH database (OTP verification is temporarily disabled and will be enabled later)."
+                      : "Verify your email and/or mobile channel using an expiring, rate-limited 6-digit OTP."}
                   </li>
                   <li>
                     Save and resume your Individual or Family-Managed onboarding

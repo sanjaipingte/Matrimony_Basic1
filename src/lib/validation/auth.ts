@@ -173,6 +173,8 @@ export const onboardingSaveSchema = z
             "divorced",
             "widowed",
             "separated",
+            "awaiting_divorce",
+            "other",
             "prefer_not_to_say",
           ])
           .default("never_married"),
@@ -181,7 +183,20 @@ export const onboardingSaveSchema = z
         country: z.string().trim().max(80).default("India"),
         seeking: z.string().trim().max(80).default(""),
         profileCreatedBy: z
-          .enum(["self", "father", "mother", "brother", "sister", "relative"])
+          .enum([
+            "self",
+            "father",
+            "mother",
+            "son",
+            "daughter",
+            "brother",
+            "sister",
+            "spouse_partner",
+            "relative",
+            "friend",
+            "guardian",
+            "other",
+          ])
           .default("self"),
         profileSummary: z.string().trim().max(600).default(""),
         photoVisibilityDefault: z.enum(["blurred", "hidden"]).default("blurred"),
@@ -210,7 +225,21 @@ export const createDelegationSchema = z
       .email("Enter a valid email address.")
       .toLowerCase(),
     relationship: z
-      .enum(["father", "mother", "brother", "sister", "relative"])
+      .enum([
+        "father",
+        "mother",
+        "son",
+        "daughter",
+        "brother",
+        "sister",
+        "grandparent",
+        "uncle_aunt",
+        "cousin",
+        "guardian",
+        "relative",
+        "friend",
+        "other",
+      ])
       .default("father"),
     permissions: delegationPermissionsSchema.optional(),
     explicitContactConsentDelegation: z.boolean().default(false),

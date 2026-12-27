@@ -9,14 +9,19 @@ import { attachSessionCookie } from "@/services/auth/session";
 import {
   ensureStoreHydrated,
   flushStoreToPostgres,
+  withStoreLock,
 } from "@/services/persistence/dev-store";
 
 export async function POST(request: NextRequest) {
   try {
-    await ensureStoreHydrated();
     const body = await parseJsonBody(request);
-    const { account, sessionCookie } = loginAccount(body, getClientIp(request));
-    await flushStoreToPostgres();
+    const ip = getClientIp(request);
+    const { account, sessionCookie } = await withStoreLock(async () => {
+      await ensureStoreHydrated();
+      const result = loginAccount(body, ip);
+      await flushStoreToPostgres();
+      return result;
+    });
     const response = NextResponse.json({ account }, { status: 200 });
     attachSessionCookie(response, sessionCookie);
     return response;

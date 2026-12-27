@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { isAuthVerificationDisabled } from "@/config/features";
 import type {
   ConsentRecord,
   DelegationPermissions,
@@ -199,6 +200,7 @@ export function registerAccount(
 
   const nowIso = new Date(nowMs).toISOString();
   const userId = crypto.randomUUID();
+  const verificationDisabled = isAuthVerificationDisabled();
   const account: UserAccountRecord = {
     userId,
     email: data.email,
@@ -206,10 +208,11 @@ export function registerAccount(
     fullName: data.fullName,
     dateOfBirth: data.dateOfBirth,
     passwordHash: hashPassword(data.password),
-    // Server-enforced initial states — never controllable by client payload
-    emailVerified: false,
-    phoneVerified: false,
-    accountStatus: "pending_verification",
+    // Server-enforced initial states — never controllable by client payload.
+    // When verification is temporarily disabled, accounts activate immediately.
+    emailVerified: verificationDisabled,
+    phoneVerified: verificationDisabled,
+    accountStatus: verificationDisabled ? "active" : "pending_verification",
     preferredLanguage: "en",
     termsVersion: CONSENT_VERSIONS.terms,
     privacyVersion: CONSENT_VERSIONS.privacy,
@@ -246,6 +249,23 @@ export function registerAccount(
       createdAt: nowIso,
       updatedAt: nowIso,
     };
+    store.profilePrivate[profileId] = {
+      profileId,
+      legalName: data.fullName,
+      contactEmail: data.email,
+      contactPhone: normalizedPhone,
+      exactDateOfBirth: data.dateOfBirth,
+      exactAddress: "",
+      incomePrivate: "",
+      familyDetailsPrivate: {
+        fatherOccupation: "",
+        motherOccupation: "",
+        siblingsSummary: "",
+        familyValuesNote: "",
+      },
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
   }
 
   store.onboardingDrafts[userId] = {
@@ -271,8 +291,22 @@ export function registerAccount(
     updatedAt: nowIso,
   };
 
-  // QA-13: Do NOT link pre-existing family delegation invites before email OTP verification.
-  // Pending invitations addressed to this email are linked inside verifyOtpChallenge() once email control is proven.
+  // QA-13: Link pre-existing family delegation invites only once email verification
+  // completes, or immediately when verification is temporarily disabled.
+  if (verificationDisabled) {
+    for (const delegation of Object.values(store.familyDelegations)) {
+      if (
+        delegation.managerEmail.toLowerCase() === account.email.toLowerCase() &&
+        !delegation.managerUserId &&
+        delegation.status === "invited"
+      ) {
+        delegation.managerUserId = account.userId;
+        if (delegation.ownerApprovedAt) {
+          delegation.status = "active";
+        }
+      }
+    }
+  }
 
   appendConsent(userId, profileId, "terms_of_service", CONSENT_VERSIONS.terms, "granted", {
     channel: "registration",
@@ -293,7 +327,10 @@ export function registerAccount(
     "account.registered",
     "user_accounts",
     userId,
-    { onboardingMode: data.onboardingMode },
+    {
+      onboardingMode: data.onboardingMode,
+      ...(verificationDisabled ? { verificationDisabledTemporarily: true } : {}),
+    },
     ip
   );
 
@@ -347,7 +384,158 @@ export function loginAccount(
     );
   }
 
-  const account = findUserByEmail(email);
+  const store = getStore();
+  const verificationDisabled = isAuthVerificationDisabled();
+  const nowIso = new Date(nowMs).toISOString();
+  let account = findUserByEmail(email);
+
+  if (verificationDisabled) {
+    if (!account) {
+      // Verification temporarily disabled: save Sign In details directly into
+      // PostgreSQL as a new active member account + free profile draft.
+      const localPart = email.split("@")[0] || "SAANJH Member";
+      const derivedName =
+        localPart
+          .replace(/[._-]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .split(" ")
+          .map((part) =>
+            part ? part.charAt(0).toUpperCase() + part.slice(1) : ""
+          )
+          .join(" ")
+          .slice(0, 80) || "SAANJH Member";
+
+      const userId = crypto.randomUUID();
+      account = {
+        userId,
+        email,
+        phone: null,
+        fullName: derivedName,
+        dateOfBirth: "1995-01-01",
+        passwordHash: hashPassword(password),
+        emailVerified: true,
+        phoneVerified: false,
+        accountStatus: "active",
+        preferredLanguage: "en",
+        termsVersion: CONSENT_VERSIONS.terms,
+        privacyVersion: CONSENT_VERSIONS.privacy,
+        acceptedTermsAt: nowIso,
+        acceptedPrivacyAt: nowIso,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      store.userAccounts[userId] = account;
+      store.userRoles[userId] = ["member"];
+
+      const profileId = crypto.randomUUID();
+      store.profiles[profileId] = {
+        id: profileId,
+        ownerUserId: userId,
+        displayName: derivedName.split(" ")[0] || derivedName,
+        profileCreatedBy: "self",
+        maritalStatus: "never_married",
+        city: "",
+        state: "",
+        country: "India",
+        seeking: "",
+        profileSummary: "",
+        profileStatus: "draft",
+        discoverable: false,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      store.profilePrivate[profileId] = {
+        profileId,
+        legalName: derivedName,
+        contactEmail: email,
+        contactPhone: "",
+        exactDateOfBirth: "1995-01-01",
+        exactAddress: "",
+        incomePrivate: "",
+        familyDetailsPrivate: {
+          fatherOccupation: "",
+          motherOccupation: "",
+          siblingsSummary: "",
+          familyValuesNote: "",
+        },
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      store.onboardingDrafts[userId] = {
+        userId,
+        onboardingMode: "individual",
+        currentStep: 1,
+        adultEligibilityConfirmed: true,
+        privacyDefaultsAcknowledged: false,
+        draftPayload: {
+          displayName: derivedName.split(" ")[0] || derivedName,
+          maritalStatus: "never_married",
+          city: "",
+          state: "",
+          country: "India",
+          seeking: "",
+          profileCreatedBy: "self",
+          profileSummary: "",
+          photoVisibilityDefault: "blurred",
+          wantAssistedInfo: false,
+        },
+        completedAt: null,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      appendConsent(
+        userId,
+        profileId,
+        "terms_of_service",
+        CONSENT_VERSIONS.terms,
+        "granted",
+        { channel: "sign_in_verification_disabled" }
+      );
+      appendConsent(
+        userId,
+        profileId,
+        "privacy_policy",
+        CONSENT_VERSIONS.privacy,
+        "granted",
+        { channel: "sign_in_verification_disabled" }
+      );
+    } else {
+      if (
+        account.accountStatus === "suspended" ||
+        account.accountStatus === "closed"
+      ) {
+        throw new AppServiceError(
+          "This account is not active. Please contact SAANJH Support.",
+          403,
+          "ACCOUNT_DISABLED"
+        );
+      }
+      if (account.accountStatus === "pending_verification") {
+        account.accountStatus = "active";
+        account.emailVerified = true;
+      }
+      account.updatedAt = nowIso;
+    }
+
+    const roles = store.userRoles[account.userId] ?? ["member"];
+    appendAudit(
+      account.userId,
+      "account.logged_in",
+      "user_accounts",
+      account.userId,
+      { verificationDisabledTemporarily: true },
+      ip
+    );
+    persistStore(store);
+
+    const { cookieValue } = createServerSession(account.userId, nowMs);
+    return {
+      account: toSafeAccount(account, roles),
+      sessionCookie: cookieValue,
+    };
+  }
+
   if (!account) {
     // Constant-time dummy scrypt work prevents timing side-channel email enumeration
     runDummyPasswordCheck(password);
@@ -373,7 +561,6 @@ export function loginAccount(
     );
   }
 
-  const store = getStore();
   const roles = store.userRoles[account.userId] ?? ["member"];
   appendAudit(account.userId, "account.logged_in", "user_accounts", account.userId, {}, ip);
   persistStore(store);

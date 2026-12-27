@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { formatDateTimeIst } from "@/lib/format/date";
 import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
+import { useLookups } from "@/hooks/useLookups";
+import { SearchableLookupSelect } from "@/components/lookups/LookupControls";
 import type { SafeAccountSummary } from "@/services/auth/auth-service";
 import type {
   ConsentRecord,
@@ -84,9 +86,31 @@ export function OnboardingWorkspace({
 
   // Delegation form state
   const [counterpartyEmail, setCounterpartyEmail] = useState("");
-  const [relationship, setRelationship] = useState<
-    "father" | "mother" | "brother" | "sister" | "relative"
-  >("father");
+  const [relationship, setRelationship] = useState<string>("father");
+  const { getCategory, getDependentOptions } = useLookups([
+    "marital_status",
+    "profile_creator",
+    "creator_relationship",
+    "country",
+    "state_province",
+    "city_town",
+    "seeking",
+  ]);
+  const maritalOptions = getCategory("marital_status");
+  const creatorOptions = getCategory("profile_creator");
+  const relationshipOptions = getCategory("creator_relationship");
+  const countryOptions = getCategory("country");
+  const stateOptions = getDependentOptions(
+    "state_province",
+    "country",
+    payload.country || "India"
+  );
+  const cityOptions = getDependentOptions(
+    "city_town",
+    "state_province",
+    payload.state
+  );
+  const seekingOptions = getCategory("seeking");
   const [perms, setPerms] = useState<DelegationPermissions>({
     canEditBasicProfile: true,
     canManagePreferences: true,
@@ -454,51 +478,66 @@ export function OnboardingWorkspace({
                   }
                   className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-3 text-base"
                 >
-                  <option value="never_married">Never Married</option>
-                  <option value="divorced">Divorced</option>
-                  <option value="widowed">Widowed</option>
-                  <option value="separated">Separated</option>
-                  <option value="prefer_not_to_say">Prefer not to say</option>
+                  {maritalOptions.length > 0 ? (
+                    maritalOptions.map((opt) => (
+                      <option key={opt.id} value={opt.lookupCode}>
+                        {opt.displayValue}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="never_married">Never married</option>
+                      <option value="divorced">Divorced</option>
+                      <option value="widowed">Widowed</option>
+                      <option value="separated">Separated</option>
+                      <option value="awaiting_divorce">Awaiting divorce</option>
+                      <option value="other">Other</option>
+                      <option value="prefer_not_to_say">Prefer not to say</option>
+                    </>
+                  )}
                 </select>
               </div>
 
-              <div>
-                <label
-                  htmlFor="ob-city"
-                  className="mb-1.5 block text-sm font-medium text-burgundy"
-                >
-                  City
-                </label>
-                <input
-                  id="ob-city"
-                  type="text"
-                  value={payload.city}
-                  onChange={(e) =>
-                    setPayload({ ...payload, city: e.target.value })
-                  }
-                  placeholder="e.g., Pune"
-                  className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-3 text-base"
-                />
-              </div>
+              <SearchableLookupSelect
+                id="ob-country"
+                label="Country"
+                options={countryOptions}
+                value={payload.country}
+                onChange={(nextCountry) =>
+                  setPayload({
+                    ...payload,
+                    country: nextCountry || "India",
+                    state: "",
+                    city: "",
+                  })
+                }
+                placeholder="Select country..."
+                allowClear={false}
+              />
 
-              <div>
-                <label
-                  htmlFor="ob-state"
-                  className="mb-1.5 block text-sm font-medium text-burgundy"
-                >
-                  State
-                </label>
-                <input
-                  id="ob-state"
-                  type="text"
-                  value={payload.state}
-                  onChange={(e) =>
-                    setPayload({ ...payload, state: e.target.value })
-                  }
-                  placeholder="e.g., Maharashtra"
-                  className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-3 text-base"
-                />
-              </div>
+              <SearchableLookupSelect
+                id="ob-state"
+                label="State / Province"
+                options={stateOptions}
+                value={payload.state}
+                onChange={(nextState) =>
+                  setPayload({ ...payload, state: nextState, city: "" })
+                }
+                placeholder="Select state / province..."
+                allowManualOther={true}
+                manualPlaceholder="Enter state or province"
+              />
+
+              <SearchableLookupSelect
+                id="ob-city"
+                label="City / Town"
+                options={cityOptions}
+                value={payload.city}
+                onChange={(nextCity) => setPayload({ ...payload, city: nextCity })}
+                placeholder="Select city / town..."
+                allowManualOther={true}
+                manualPlaceholder="Enter city or town"
+              />
 
               <div>
                 <label
@@ -518,33 +557,37 @@ export function OnboardingWorkspace({
                   }
                   className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-3 text-base"
                 >
-                  <option value="self">Self</option>
-                  <option value="father">Father (with adult consent)</option>
-                  <option value="mother">Mother (with adult consent)</option>
-                  <option value="brother">Brother (with adult consent)</option>
-                  <option value="sister">Sister (with adult consent)</option>
-                  <option value="relative">Relative (with adult consent)</option>
+                  {creatorOptions.length > 0 ? (
+                    creatorOptions.map((opt) => (
+                      <option key={opt.id} value={opt.lookupCode}>
+                        {opt.displayValue}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="self">Self</option>
+                      <option value="father">Father</option>
+                      <option value="mother">Mother</option>
+                      <option value="brother">Brother</option>
+                      <option value="sister">Sister</option>
+                      <option value="relative">Relative</option>
+                    </>
+                  )}
                 </select>
               </div>
 
-              <div>
-                <label
-                  htmlFor="ob-seeking"
-                  className="mb-1.5 block text-sm font-medium text-burgundy"
-                >
-                  Looking For
-                </label>
-                <input
-                  id="ob-seeking"
-                  type="text"
-                  value={payload.seeking}
-                  onChange={(e) =>
-                    setPayload({ ...payload, seeking: e.target.value })
-                  }
-                  placeholder="e.g., Bride / Groom — Companionable marriage"
-                  className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-3 text-base"
-                />
-              </div>
+              <SearchableLookupSelect
+                id="ob-seeking"
+                label="Looking For"
+                options={seekingOptions}
+                value={payload.seeking}
+                onChange={(nextSeeking) =>
+                  setPayload({ ...payload, seeking: nextSeeking })
+                }
+                placeholder="Select who you are seeking..."
+                allowManualOther={true}
+                manualPlaceholder="e.g., Companionable life partner"
+              />
 
               <div className="sm:col-span-2">
                 <label
@@ -758,23 +801,24 @@ export function OnboardingWorkspace({
                 <select
                   id="del-rel"
                   value={relationship}
-                  onChange={(e) =>
-                    setRelationship(
-                      e.target.value as
-                        | "father"
-                        | "mother"
-                        | "brother"
-                        | "sister"
-                        | "relative"
-                    )
-                  }
+                  onChange={(e) => setRelationship(e.target.value)}
                   className="w-full rounded-xl border border-gold/45 bg-white px-4 py-2.5 text-base"
                 >
-                  <option value="father">Father</option>
-                  <option value="mother">Mother</option>
-                  <option value="brother">Brother</option>
-                  <option value="sister">Sister</option>
-                  <option value="relative">Trusted Relative</option>
+                  {relationshipOptions.length > 0 ? (
+                    relationshipOptions.map((opt) => (
+                      <option key={opt.id} value={opt.lookupCode}>
+                        {opt.displayValue}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="father">Father</option>
+                      <option value="mother">Mother</option>
+                      <option value="brother">Brother</option>
+                      <option value="sister">Sister</option>
+                      <option value="relative">Relative</option>
+                    </>
+                  )}
                 </select>
               </div>
             </div>

@@ -3,14 +3,27 @@ import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+const mockPush = vi.fn();
+const mockRefresh = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: mockPush,
+    refresh: mockRefresh,
+  }),
+}));
+
 import AppErrorBoundary from "@/app/error";
 import { AdminConsole } from "@/components/admin/AdminConsole";
+import { LoginForm } from "@/components/auth/LoginForm";
+import { RegisterForm } from "@/components/auth/RegisterForm";
 import { VerifyChannelsPanel } from "@/components/auth/VerifyChannelsPanel";
 import { BillingWorkspace } from "@/components/commerce/BillingWorkspace";
 import { ConsentWorkspace } from "@/components/consent/ConsentWorkspace";
 
 afterEach(() => {
   cleanup();
+  mockPush.mockReset();
+  mockRefresh.mockReset();
   vi.restoreAllMocks();
 });
 
@@ -248,5 +261,77 @@ describe("SAANJH Matrimony — UI Pending-Integration Messaging & Zero-Runtime-E
     fireEvent.click(screen.getByRole("button", { name: /Try Again/i }));
     expect(retryFn).toHaveBeenCalledTimes(1);
     consoleErrorSpy.mockRestore();
+  });
+
+  it("RegisterForm and LoginForm display disabled-verification notices and route directly to /onboarding on success", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            account: { accountStatus: "active" },
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            account: { accountStatus: "active" },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    const { unmount } = render(<RegisterForm verificationDisabled={true} />);
+    expect(
+      screen.getByText(/Verification Temporarily Disabled:/i)
+    ).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Your Full Name/i), {
+      target: { value: "Ananya Kulkarni" },
+    });
+    fireEvent.change(screen.getByLabelText(/Date of Birth/i), {
+      target: { value: "1994-05-14" },
+    });
+    fireEvent.change(screen.getByLabelText(/Email Address/i), {
+      target: { value: "ananya@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/Indian Mobile Number/i), {
+      target: { value: "9823012345" },
+    });
+    fireEvent.change(screen.getByLabelText(/Create Password/i), {
+      target: { value: "StrongPassword123" },
+    });
+    const checkboxes = screen.getAllByRole("checkbox");
+    checkboxes.forEach((cb) => fireEvent.click(cb));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Create Your Free Profile/i })
+    );
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith("/onboarding");
+    });
+
+    unmount();
+    mockPush.mockReset();
+
+    render(<LoginForm verificationDisabled={true} />);
+    expect(
+      screen.getByText(/Sign In Verification Temporarily Disabled:/i)
+    ).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Email Address/i), {
+      target: { value: "ananya@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), {
+      target: { value: "AnyPassword123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Sign In/i }));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith("/onboarding");
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

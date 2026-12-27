@@ -3,10 +3,13 @@
 import React, { useState } from "react";
 import { Mail, MessageCircle, ShieldCheck } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
+import { useLookups } from "@/hooks/useLookups";
 
 export function ContactComposer() {
   const [name, setName] = useState("");
   const [topic, setTopic] = useState("General Enquiry");
+  const { getCategory } = useLookups(["contact_topic"]);
+  const topicOptions = getCategory("contact_topic");
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [prepared, setPrepared] = useState(false);
@@ -95,19 +98,29 @@ export function ContactComposer() {
             }}
             className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-3 text-base text-charcoal"
           >
-            <option value="General Enquiry">General Enquiry</option>
-            <option value="Early Registration Interest">
-              Early Registration Interest
-            </option>
-            <option value="Assisted Matchmaking Consultation">
-              Assisted Matchmaking Consultation
-            </option>
-            <option value="Family Manager Delegation Question">
-              Family Manager Delegation Question
-            </option>
-            <option value="Privacy, Safety or Grievance">
-              Privacy, Safety or Grievance
-            </option>
+            {topicOptions.length > 0 ? (
+              topicOptions.map((opt) => (
+                <option key={opt.id} value={opt.displayValue}>
+                  {opt.displayValue}
+                </option>
+              ))
+            ) : (
+              <>
+                <option value="General Enquiry">General Enquiry</option>
+                <option value="Early Registration Interest">
+                  Early Registration Interest
+                </option>
+                <option value="Assisted Matchmaking Consultation">
+                  Assisted Matchmaking Consultation
+                </option>
+                <option value="Family Manager Delegation Question">
+                  Family Manager Delegation Question
+                </option>
+                <option value="Privacy, Safety or Grievance">
+                  Privacy, Safety or Grievance
+                </option>
+              </>
+            )}
           </select>
         </div>
 

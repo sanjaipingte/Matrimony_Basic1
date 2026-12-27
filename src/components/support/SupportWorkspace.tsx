@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { HeartHandshake, LifeBuoy, Send } from "lucide-react";
 import { formatDateTimeIst } from "@/lib/format/date";
 import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
+import { useLookups } from "@/hooks/useLookups";
 import type {
   MatchmakerCaseNoteRecord,
   MatchmakerCaseRecord,
@@ -21,6 +22,8 @@ export function SupportWorkspace({
 }) {
   const [tickets, setTickets] = useState(initialTickets);
   const [category, setCategory] = useState("account_help");
+  const { getCategory } = useLookups(["support_ticket_category"]);
+  const ticketCategoryOptions = getCategory("support_ticket_category");
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
@@ -91,12 +94,22 @@ export function SupportWorkspace({
               onChange={(e) => setCategory(e.target.value)}
               className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-sm"
             >
-              <option value="account_help">Account Help</option>
-              <option value="privacy_question">Privacy &amp; Consent</option>
-              <option value="billing_and_refund">Billing &amp; Refund</option>
-              <option value="assisted_matchmaking">Assisted Matchmaking</option>
-              <option value="safety_escalation">Safety Escalation</option>
-              <option value="technical_issue">Technical Issue</option>
+              {ticketCategoryOptions.length > 0 ? (
+                ticketCategoryOptions.map((opt) => (
+                  <option key={opt.id} value={opt.lookupCode}>
+                    {opt.displayValue}
+                  </option>
+                ))
+              ) : (
+                <>
+                  <option value="account_help">Account Help</option>
+                  <option value="privacy_question">Privacy &amp; Consent</option>
+                  <option value="billing_and_refund">Billing &amp; Refund</option>
+                  <option value="assisted_matchmaking">Assisted Matchmaking</option>
+                  <option value="safety_escalation">Safety Escalation</option>
+                  <option value="technical_issue">Technical Issue</option>
+                </>
+              )}
             </select>
           </div>
 

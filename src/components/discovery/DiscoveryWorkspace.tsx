@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
+import { useLookups } from "@/hooks/useLookups";
 import {
   Ban,
   Bookmark,
@@ -48,12 +49,46 @@ export function DiscoveryWorkspace({
   );
   const [shortlist, setShortlist] = useState(initialShortlist);
 
-  // Filters
+  // Filters (all map to existing searchable columns on public.profiles)
   const [ageMin, setAgeMin] = useState("");
   const [ageMax, setAgeMax] = useState("");
+  const [country, setCountry] = useState("");
+  const [stateFilter, setStateFilter] = useState("");
   const [city, setCity] = useState("");
   const [maritalStatus, setMaritalStatus] = useState("");
+  const [religion, setReligion] = useState("");
+  const [community, setCommunity] = useState("");
+  const [motherTongue, setMotherTongue] = useState("");
+  const [educationLevel, setEducationLevel] = useState("");
+  const [professionCategory, setProfessionCategory] = useState("");
   const [query, setQuery] = useState("");
+
+  const { getCategory, getDependentOptions } = useLookups([
+    "country",
+    "state_province",
+    "city_town",
+    "marital_status",
+    "religion",
+    "community_denomination",
+    "mother_tongue",
+    "education_level",
+    "occupation",
+    "report_category",
+  ]);
+  const countryOptions = getCategory("country");
+  const stateOptions = getDependentOptions("state_province", "country", country);
+  const cityOptions = getDependentOptions("city_town", "state_province", stateFilter);
+  const maritalOptions = getCategory("marital_status");
+  const religionOptions = getCategory("religion");
+  const communityOptions = getDependentOptions(
+    "community_denomination",
+    "religion",
+    religion
+  );
+  const motherTongueOptions = getCategory("mother_tongue");
+  const educationOptions = getCategory("education_level");
+  const professionOptions = getCategory("occupation");
+  const reportCategoryOptions = getCategory("report_category");
 
   // Inline report panel
   const [reportingProfileId, setReportingProfileId] = useState<string | null>(
@@ -82,8 +117,17 @@ export function DiscoveryWorkspace({
       const params = new URLSearchParams();
       if (ageMin.trim()) params.set("ageMin", ageMin.trim());
       if (ageMax.trim()) params.set("ageMax", ageMax.trim());
+      if (country.trim()) params.set("country", country.trim());
+      if (stateFilter.trim()) params.set("state", stateFilter.trim());
       if (city.trim()) params.set("city", city.trim());
       if (maritalStatus) params.set("maritalStatus", maritalStatus);
+      if (religion.trim()) params.set("religion", religion.trim());
+      if (community.trim()) params.set("community", community.trim());
+      if (motherTongue.trim()) params.set("motherTongue", motherTongue.trim());
+      if (educationLevel.trim())
+        params.set("educationLevel", educationLevel.trim());
+      if (professionCategory.trim())
+        params.set("professionCategory", professionCategory.trim());
       if (query.trim()) params.set("query", query.trim());
       params.set("page", String(targetPage));
 
@@ -558,19 +602,29 @@ export function DiscoveryWorkspace({
                 onChange={(e) => setReportCategory(e.target.value)}
                 className="w-full rounded-xl border border-gold/45 bg-white px-4 py-2.5 text-sm"
               >
-                <option value="harassment_or_abuse">Harassment or Abuse</option>
-                <option value="fake_or_impersonation">
-                  Suspected Fake / Impersonation
-                </option>
-                <option value="financial_solicitation">
-                  Financial Solicitation / Fraud
-                </option>
-                <option value="privacy_violation">Privacy Violation</option>
-                <option value="inappropriate_content">
-                  Inappropriate Content
-                </option>
-                <option value="underage_concern">Underage Concern</option>
-                <option value="other">Other</option>
+                {reportCategoryOptions.length > 0 ? (
+                  reportCategoryOptions.map((opt) => (
+                    <option key={opt.id} value={opt.lookupCode}>
+                      {opt.displayValue}
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="harassment_or_abuse">Harassment or Abuse</option>
+                    <option value="fake_or_impersonation">
+                      Suspected Fake / Impersonation
+                    </option>
+                    <option value="financial_solicitation">
+                      Financial Solicitation / Fraud
+                    </option>
+                    <option value="privacy_violation">Privacy Violation</option>
+                    <option value="inappropriate_content">
+                      Inappropriate Content
+                    </option>
+                    <option value="underage_concern">Underage Concern</option>
+                    <option value="other">Other</option>
+                  </>
+                )}
               </select>
             </div>
             <div>
@@ -618,7 +672,7 @@ export function DiscoveryWorkspace({
               e.preventDefault();
               void runSearch(1);
             }}
-            className="grid gap-4 rounded-3xl border border-gold/30 bg-white p-5 sm:grid-cols-6"
+            className="grid gap-3 rounded-3xl border border-gold/30 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4"
           >
             <input
               aria-label="Minimum age"
@@ -640,14 +694,6 @@ export function DiscoveryWorkspace({
               placeholder="Max Age"
               className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
             />
-            <input
-              aria-label="Filter by city"
-              type="text"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              placeholder="City (e.g. Pune)"
-              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
-            />
             <select
               aria-label="Filter by marital status"
               value={maritalStatus}
@@ -655,26 +701,174 @@ export function DiscoveryWorkspace({
               className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
             >
               <option value="">Any Marital Status</option>
-              <option value="never_married">Never Married</option>
-              <option value="divorced">Divorced</option>
-              <option value="widowed">Widowed</option>
-              <option value="separated">Separated</option>
+              {maritalOptions.length > 0 ? (
+                maritalOptions.map((opt) => (
+                  <option key={opt.id} value={opt.lookupCode}>
+                    {opt.displayValue}
+                  </option>
+                ))
+              ) : (
+                <>
+                  <option value="never_married">Never married</option>
+                  <option value="divorced">Divorced</option>
+                  <option value="widowed">Widowed</option>
+                  <option value="separated">Separated</option>
+                  <option value="awaiting_divorce">Awaiting divorce</option>
+                </>
+              )}
+            </select>
+            <select
+              aria-label="Filter by country"
+              value={country}
+              onChange={(e) => {
+                setCountry(e.target.value);
+                setStateFilter("");
+                setCity("");
+              }}
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            >
+              <option value="">Any Country</option>
+              {countryOptions.map((opt) => (
+                <option key={opt.id} value={opt.displayValue}>
+                  {opt.displayValue}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filter by state"
+              value={stateFilter}
+              onChange={(e) => {
+                setStateFilter(e.target.value);
+                setCity("");
+              }}
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            >
+              <option value="">Any State / Province</option>
+              {stateOptions.map((opt) => (
+                <option key={opt.id} value={opt.displayValue}>
+                  {opt.displayValue}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filter by city"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            >
+              <option value="">Any City / Town</option>
+              {cityOptions.map((opt) => (
+                <option key={opt.id} value={opt.displayValue}>
+                  {opt.displayValue}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filter by religion"
+              value={religion}
+              onChange={(e) => {
+                setReligion(e.target.value);
+                setCommunity("");
+              }}
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            >
+              <option value="">Any Religion</option>
+              {religionOptions.map((opt) => (
+                <option key={opt.id} value={opt.displayValue}>
+                  {opt.displayValue}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filter by community"
+              value={community}
+              onChange={(e) => setCommunity(e.target.value)}
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            >
+              <option value="">Any Community</option>
+              {communityOptions.map((opt) => (
+                <option key={opt.id} value={opt.displayValue}>
+                  {opt.displayValue}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filter by mother tongue"
+              value={motherTongue}
+              onChange={(e) => setMotherTongue(e.target.value)}
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            >
+              <option value="">Any Mother Tongue</option>
+              {motherTongueOptions.map((opt) => (
+                <option key={opt.id} value={opt.displayValue}>
+                  {opt.displayValue}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filter by education"
+              value={educationLevel}
+              onChange={(e) => setEducationLevel(e.target.value)}
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            >
+              <option value="">Any Education</option>
+              {educationOptions.map((opt) => (
+                <option key={opt.id} value={opt.displayValue}>
+                  {opt.displayValue}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filter by profession"
+              value={professionCategory}
+              onChange={(e) => setProfessionCategory(e.target.value)}
+              className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
+            >
+              <option value="">Any Profession</option>
+              {professionOptions.map((opt) => (
+                <option key={opt.id} value={opt.displayValue}>
+                  {opt.displayValue}
+                </option>
+              ))}
             </select>
             <input
               aria-label="Search keywords"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Education, profession..."
+              placeholder="Keywords..."
               className="rounded-xl border border-gold/45 bg-ivory-light/60 px-3 py-2.5 text-sm"
             />
-            <button
-              type="submit"
-              disabled={busy}
-              className="inline-flex min-h-[42px] items-center justify-center rounded-full bg-burgundy px-4 py-2 text-sm font-medium text-white hover:bg-burgundy-dark"
-            >
-              Filter
-            </button>
+            <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex min-h-[42px] items-center justify-center rounded-full bg-burgundy px-6 py-2 text-sm font-medium text-white hover:bg-burgundy-dark disabled:opacity-60"
+              >
+                Apply Filters
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setAgeMin("");
+                  setAgeMax("");
+                  setCountry("");
+                  setStateFilter("");
+                  setCity("");
+                  setMaritalStatus("");
+                  setReligion("");
+                  setCommunity("");
+                  setMotherTongue("");
+                  setEducationLevel("");
+                  setProfessionCategory("");
+                  setQuery("");
+                }}
+                className="inline-flex min-h-[42px] items-center justify-center rounded-full border border-burgundy/35 bg-white px-5 py-2 text-sm font-medium text-burgundy hover:bg-ivory disabled:opacity-60"
+              >
+                Clear Filters
+              </button>
+            </div>
           </form>
 
           {results.length === 0 ? (

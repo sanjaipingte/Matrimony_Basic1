@@ -12,9 +12,15 @@ export const profileBasicsSchema = z
       "self",
       "father",
       "mother",
+      "son",
+      "daughter",
       "brother",
       "sister",
+      "spouse_partner",
       "relative",
+      "friend",
+      "guardian",
+      "other",
     ]),
     gender: z.string().trim().max(40).default(""),
     seeking: z.string().trim().max(80).default(""),
@@ -23,6 +29,8 @@ export const profileBasicsSchema = z
       "divorced",
       "widowed",
       "separated",
+      "awaiting_divorce",
+      "other",
       "prefer_not_to_say",
     ]),
     city: z.string().trim().min(2, "Enter your city.").max(80),
@@ -101,10 +109,12 @@ export const profilePreferencesSchema = z
           "divorced",
           "widowed",
           "separated",
+          "awaiting_divorce",
+          "other",
           "prefer_not_to_say",
         ])
       )
-      .max(5)
+      .max(7)
       .default([]),
     educationPreferences: stringList,
     professionPreferences: stringList,

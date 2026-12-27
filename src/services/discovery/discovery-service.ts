@@ -278,6 +278,23 @@ function enrichDiscoveryItem(
   };
 }
 
+const WILDCARD_FILTER_VALUES = new Set([
+  "any",
+  "no preference",
+  "no bar",
+  "open to discussion",
+  "not specified",
+  "no_preference",
+  "no_bar",
+  "open_to_discussion",
+  "not_specified",
+]);
+
+function isWildcardFilter(val: string | undefined): boolean {
+  if (!val) return true;
+  return WILDCARD_FILTER_VALUES.has(val.trim().toLowerCase());
+}
+
 export function searchDiscoverableProfiles(
   actorUserId: string,
   rawFilters: Record<string, unknown>,
@@ -313,14 +330,22 @@ export function searchDiscoverableProfiles(
       if (f.ageMin !== undefined && age < f.ageMin) return false;
       if (f.ageMax !== undefined && age > f.ageMax) return false;
       if (
-        f.city &&
-        !candidate.city.toLowerCase().includes(f.city.toLowerCase())
+        !isWildcardFilter(f.country) &&
+        !(candidate.country ?? "")
+          .toLowerCase()
+          .includes(f.country!.toLowerCase())
       ) {
         return false;
       }
       if (
-        f.state &&
-        !candidate.state.toLowerCase().includes(f.state.toLowerCase())
+        !isWildcardFilter(f.city) &&
+        !candidate.city.toLowerCase().includes(f.city!.toLowerCase())
+      ) {
+        return false;
+      }
+      if (
+        !isWildcardFilter(f.state) &&
+        !candidate.state.toLowerCase().includes(f.state!.toLowerCase())
       ) {
         return false;
       }
@@ -328,18 +353,50 @@ export function searchDiscoverableProfiles(
         return false;
       }
       if (
-        f.motherTongue &&
-        !(candidate.motherTongue ?? "")
+        !isWildcardFilter(f.religion) &&
+        !(candidate.religion ?? "")
           .toLowerCase()
-          .includes(f.motherTongue.toLowerCase())
+          .includes(f.religion!.toLowerCase())
       ) {
         return false;
       }
       if (
-        f.educationLevel &&
+        !isWildcardFilter(f.community) &&
+        !(candidate.community ?? "")
+          .toLowerCase()
+          .includes(f.community!.toLowerCase())
+      ) {
+        return false;
+      }
+      if (
+        !isWildcardFilter(f.subCommunity) &&
+        !(candidate.subCommunity ?? "")
+          .toLowerCase()
+          .includes(f.subCommunity!.toLowerCase())
+      ) {
+        return false;
+      }
+      if (
+        !isWildcardFilter(f.motherTongue) &&
+        !(candidate.motherTongue ?? "")
+          .toLowerCase()
+          .includes(f.motherTongue!.toLowerCase())
+      ) {
+        return false;
+      }
+      if (
+        !isWildcardFilter(f.educationLevel) &&
         !(candidate.educationLevel ?? "")
           .toLowerCase()
-          .includes(f.educationLevel.toLowerCase())
+          .includes(f.educationLevel!.toLowerCase())
+      ) {
+        return false;
+      }
+      if (
+        !isWildcardFilter(f.professionCategory) &&
+        !(candidate.professionCategory ?? "")
+          .toLowerCase()
+          .includes(f.professionCategory!.toLowerCase())
       ) {
         return false;
       }
@@ -349,9 +406,13 @@ export function searchDiscoverableProfiles(
           candidate.displayName,
           candidate.city,
           candidate.state,
+          candidate.country,
+          candidate.religion ?? "",
+          candidate.community ?? "",
+          candidate.subCommunity ?? "",
+          candidate.motherTongue ?? "",
           candidate.educationLevel ?? "",
           candidate.professionCategory ?? "",
-          candidate.community ?? "",
           candidate.profileSummary,
         ]
           .join(" ")

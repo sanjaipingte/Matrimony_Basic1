@@ -20,8 +20,10 @@ interface IssuedChallenge {
 
 export function VerifyChannelsPanel({
   initialAccount,
+  verificationDisabled = false,
 }: {
   initialAccount: SafeAccountSummary;
+  verificationDisabled?: boolean;
 }) {
   const [account, setAccount] = useState<SafeAccountSummary>(initialAccount);
   const [challenges, setChallenges] = useState<
@@ -261,6 +263,20 @@ export function VerifyChannelsPanel({
 
   return (
     <div className="space-y-6">
+      {verificationDisabled ? (
+        <div
+          role="status"
+          className="rounded-2xl border border-gold/50 bg-white px-5 py-4 text-sm text-charcoal shadow-xs"
+        >
+          <strong className="text-burgundy">
+            Verification Temporarily Disabled:
+          </strong>{" "}
+          Email and mobile OTP verification is currently disabled and will be
+          enabled later. Your account is already active and saved in the
+          database — you can proceed directly to Onboarding or your Profile.
+        </div>
+      ) : null}
+
       <div className="flex items-start gap-3 rounded-2xl border border-gold/40 bg-ivory p-4 text-sm text-charcoal">
         <ShieldAlert
           className="mt-0.5 h-5 w-5 shrink-0 text-burgundy"

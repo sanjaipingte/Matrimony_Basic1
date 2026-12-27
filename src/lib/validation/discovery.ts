@@ -4,6 +4,7 @@ export const discoveryFilterSchema = z
   .object({
     ageMin: z.coerce.number().int().min(18).max(95).optional(),
     ageMax: z.coerce.number().int().min(18).max(95).optional(),
+    country: z.string().trim().max(80).optional(),
     city: z.string().trim().max(80).optional(),
     state: z.string().trim().max(80).optional(),
     maritalStatus: z
@@ -12,11 +13,17 @@ export const discoveryFilterSchema = z
         "divorced",
         "widowed",
         "separated",
+        "awaiting_divorce",
+        "other",
         "prefer_not_to_say",
       ])
       .optional(),
+    religion: z.string().trim().max(60).optional(),
+    community: z.string().trim().max(80).optional(),
+    subCommunity: z.string().trim().max(80).optional(),
     motherTongue: z.string().trim().max(60).optional(),
     educationLevel: z.string().trim().max(80).optional(),
+    professionCategory: z.string().trim().max(100).optional(),
     query: z.string().trim().max(100).optional(),
     page: z.coerce.number().int().min(1).max(100).default(1),
     pageSize: z.coerce.number().int().min(1).max(24).default(12),

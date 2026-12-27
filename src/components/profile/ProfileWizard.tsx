@@ -3,6 +3,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
+import { useLookups } from "@/hooks/useLookups";
+import {
+  MultiSelectLookupControl,
+  SearchableLookupSelect,
+} from "@/components/lookups/LookupControls";
 import {
   CheckCircle2,
   Eye,
@@ -48,19 +53,35 @@ export interface ProfileBundleProps {
 
 type WizardTab = "basics" | "private" | "preferences" | "photos" | "preview";
 
-function parseCsvList(value: string): string[] {
-  return value
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
-const MARITAL_OPTIONS: { value: MaritalStatus; label: string }[] = [
-  { value: "never_married", label: "Never Married" },
+const FALLBACK_MARITAL_OPTIONS: { value: MaritalStatus; label: string }[] = [
+  { value: "never_married", label: "Never married" },
   { value: "divorced", label: "Divorced" },
   { value: "widowed", label: "Widowed" },
   { value: "separated", label: "Separated" },
+  { value: "awaiting_divorce", label: "Awaiting divorce" },
+  { value: "other", label: "Other" },
   { value: "prefer_not_to_say", label: "Prefer not to say" },
+];
+
+const PROFILE_LOOKUP_CATEGORIES = [
+  "profile_creator",
+  "gender",
+  "seeking",
+  "marital_status",
+  "country",
+  "state_province",
+  "city_town",
+  "mother_tongue",
+  "religion",
+  "community_denomination",
+  "caste_subcaste",
+  "education_level",
+  "occupation",
+  "height_cm",
+  "annual_income_inr",
+  "children_preference",
+  "preference_wildcard",
+  "photo_visibility",
 ];
 
 export function ProfileWizard({
@@ -75,6 +96,9 @@ export function ProfileWizard({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const lastBundleRefreshMsRef = useRef<number>(0);
   const photoRetryRef = useRef<Set<string>>(new Set());
+  const { getCategory, getDependentOptions } = useLookups(
+    PROFILE_LOOKUP_CATEGORIES
+  );
 
   useEffect(() => {
     if (lastBundleRefreshMsRef.current === 0) {
@@ -137,22 +161,70 @@ export function ProfileWizard({
     heightMaxCm: initialBundle.preferences.heightMaxCm
       ? String(initialBundle.preferences.heightMaxCm)
       : "",
-    preferredCountries: initialBundle.preferences.preferredCountries.join(", "),
-    preferredStates: initialBundle.preferences.preferredStates.join(", "),
-    preferredCities: initialBundle.preferences.preferredCities.join(", "),
+    preferredCountries: initialBundle.preferences.preferredCountries,
+    preferredStates: initialBundle.preferences.preferredStates,
+    preferredCities: initialBundle.preferences.preferredCities,
     maritalStatuses: initialBundle.preferences.maritalStatuses,
-    educationPreferences:
-      initialBundle.preferences.educationPreferences.join(", "),
-    professionPreferences:
-      initialBundle.preferences.professionPreferences.join(", "),
-    religionPreferences:
-      initialBundle.preferences.religionPreferences.join(", "),
-    communityPreferences:
-      initialBundle.preferences.communityPreferences.join(", "),
+    educationPreferences: initialBundle.preferences.educationPreferences,
+    professionPreferences: initialBundle.preferences.professionPreferences,
+    religionPreferences: initialBundle.preferences.religionPreferences,
+    communityPreferences: initialBundle.preferences.communityPreferences,
     relocationOpen: initialBundle.preferences.relocationOpen,
     childrenPreference: initialBundle.preferences.childrenPreference,
     otherPreferences: initialBundle.preferences.otherPreferences,
   });
+
+  // Lookup lists from centralized PostgreSQL lookup API
+  const maritalLookup = getCategory("marital_status");
+  const creatorLookup = getCategory("profile_creator");
+  const genderLookup = getCategory("gender");
+  const seekingLookup = getCategory("seeking");
+  const countryLookup = getCategory("country");
+  const stateLookup = getDependentOptions(
+    "state_province",
+    "country",
+    basics.country || "India"
+  );
+  const cityLookup = getDependentOptions(
+    "city_town",
+    "state_province",
+    basics.state
+  );
+  const motherTongueLookup = getCategory("mother_tongue");
+  const religionLookup = getCategory("religion");
+  const communityLookup = getDependentOptions(
+    "community_denomination",
+    "religion",
+    basics.religion
+  );
+  const subCommunityLookup = getDependentOptions(
+    "caste_subcaste",
+    "community_denomination",
+    basics.community
+  );
+  const educationLookup = getCategory("education_level");
+  const occupationLookup = getCategory("occupation");
+  const heightLookup = getCategory("height_cm");
+  const incomeLookup = getCategory("annual_income_inr");
+  const childrenPrefLookup = getCategory("children_preference");
+  const wildcardLookup = getCategory("preference_wildcard");
+  const photoVisLookup = getCategory("photo_visibility");
+
+  const prefStateLookup = getDependentOptions(
+    "state_province",
+    "country",
+    prefs.preferredCountries
+  );
+  const prefCityLookup = getDependentOptions(
+    "city_town",
+    "state_province",
+    prefs.preferredStates
+  );
+  const prefCommunityLookup = getDependentOptions(
+    "community_denomination",
+    "religion",
+    prefs.religionPreferences
+  );
 
   // Tab 4: Photos
   const [uploadVisibility, setUploadVisibility] =
@@ -290,14 +362,14 @@ export function ProfileWizard({
           heightMaxCm: prefs.heightMaxCm.trim()
             ? Number(prefs.heightMaxCm)
             : null,
-          preferredCountries: parseCsvList(prefs.preferredCountries),
-          preferredStates: parseCsvList(prefs.preferredStates),
-          preferredCities: parseCsvList(prefs.preferredCities),
+          preferredCountries: prefs.preferredCountries,
+          preferredStates: prefs.preferredStates,
+          preferredCities: prefs.preferredCities,
           maritalStatuses: prefs.maritalStatuses,
-          educationPreferences: parseCsvList(prefs.educationPreferences),
-          professionPreferences: parseCsvList(prefs.professionPreferences),
-          religionPreferences: parseCsvList(prefs.religionPreferences),
-          communityPreferences: parseCsvList(prefs.communityPreferences),
+          educationPreferences: prefs.educationPreferences,
+          professionPreferences: prefs.professionPreferences,
+          religionPreferences: prefs.religionPreferences,
+          communityPreferences: prefs.communityPreferences,
           relocationOpen: prefs.relocationOpen,
           childrenPreference: prefs.childrenPreference,
           otherPreferences: prefs.otherPreferences,
@@ -641,188 +713,189 @@ export function ProfileWizard({
                 }
                 className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base disabled:opacity-60"
               >
-                {MARITAL_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
+                {maritalLookup.length > 0
+                  ? maritalLookup.map((opt) => (
+                      <option key={opt.id} value={opt.lookupCode}>
+                        {opt.displayValue}
+                      </option>
+                    ))
+                  : FALLBACK_MARITAL_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
               </select>
             </div>
 
-            <div>
-              <label
-                htmlFor="p-gender"
-                className="mb-1.5 block text-sm font-medium text-burgundy"
-              >
-                Gender
-              </label>
-              <input
-                id="p-gender"
-                type="text"
-                disabled={!canEditBasics}
-                value={basics.gender}
-                onChange={(e) => setBasics({ ...basics, gender: e.target.value })}
-                placeholder="e.g., Woman / Man"
-                className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base disabled:opacity-60"
-              />
-            </div>
+            <SearchableLookupSelect
+              id="p-gender"
+              label="Gender"
+              options={genderLookup}
+              value={basics.gender}
+              onChange={(nextGender) => setBasics({ ...basics, gender: nextGender })}
+              disabled={!canEditBasics}
+              placeholder="Select gender..."
+              allowManualOther={true}
+              manualPlaceholder="Self-describe gender (optional)"
+            />
 
-            <div>
-              <label
-                htmlFor="p-seeking"
-                className="mb-1.5 block text-sm font-medium text-burgundy"
-              >
-                Seeking
-              </label>
-              <input
-                id="p-seeking"
-                type="text"
-                disabled={!canEditBasics}
-                value={basics.seeking}
-                onChange={(e) =>
-                  setBasics({ ...basics, seeking: e.target.value })
-                }
-                placeholder="e.g., Groom / Bride"
-                className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base disabled:opacity-60"
-              />
-            </div>
+            <SearchableLookupSelect
+              id="p-seeking"
+              label="Seeking"
+              options={seekingLookup}
+              value={basics.seeking}
+              onChange={(nextSeeking) =>
+                setBasics({ ...basics, seeking: nextSeeking })
+              }
+              disabled={!canEditBasics}
+              placeholder="Select who you are seeking..."
+              allowManualOther={true}
+              manualPlaceholder="e.g., Companionable life partner"
+            />
 
-            <div>
-              <label
-                htmlFor="p-city"
-                className="mb-1.5 block text-sm font-medium text-burgundy"
-              >
-                City
-              </label>
-              <input
-                id="p-city"
-                type="text"
-                disabled={!canEditBasics}
-                value={basics.city}
-                onChange={(e) => setBasics({ ...basics, city: e.target.value })}
-                placeholder="e.g., Pune"
-                className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base disabled:opacity-60"
-              />
-            </div>
+            <SearchableLookupSelect
+              id="p-country"
+              label="Country"
+              options={countryLookup}
+              value={basics.country}
+              onChange={(nextCountry) =>
+                setBasics({
+                  ...basics,
+                  country: nextCountry || "India",
+                  state: "",
+                  city: "",
+                })
+              }
+              disabled={!canEditBasics}
+              placeholder="Select country..."
+              allowClear={false}
+            />
 
-            <div>
-              <label
-                htmlFor="p-state"
-                className="mb-1.5 block text-sm font-medium text-burgundy"
-              >
-                State
-              </label>
-              <input
-                id="p-state"
-                type="text"
-                disabled={!canEditBasics}
-                value={basics.state}
-                onChange={(e) => setBasics({ ...basics, state: e.target.value })}
-                placeholder="e.g., Maharashtra"
-                className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base disabled:opacity-60"
-              />
-            </div>
+            <SearchableLookupSelect
+              id="p-state"
+              label="State / Province"
+              options={stateLookup}
+              value={basics.state}
+              onChange={(nextState) =>
+                setBasics({ ...basics, state: nextState, city: "" })
+              }
+              disabled={!canEditBasics}
+              placeholder="Select state / province..."
+              allowManualOther={true}
+              manualPlaceholder="Enter state or province"
+            />
 
-            <div>
-              <label
-                htmlFor="p-education"
-                className="mb-1.5 block text-sm font-medium text-burgundy"
-              >
-                Education Level
-              </label>
-              <input
-                id="p-education"
-                type="text"
-                disabled={!canEditBasics}
-                value={basics.educationLevel}
-                onChange={(e) =>
-                  setBasics({ ...basics, educationLevel: e.target.value })
-                }
-                placeholder="e.g., Postgraduate / Engineering"
-                className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base disabled:opacity-60"
-              />
-            </div>
+            <SearchableLookupSelect
+              id="p-city"
+              label="City / Town"
+              options={cityLookup}
+              value={basics.city}
+              onChange={(nextCity) => setBasics({ ...basics, city: nextCity })}
+              disabled={!canEditBasics}
+              placeholder="Select city / town..."
+              allowManualOther={true}
+              manualPlaceholder="Enter city or town"
+            />
 
-            <div>
-              <label
-                htmlFor="p-profession"
-                className="mb-1.5 block text-sm font-medium text-burgundy"
-              >
-                Profession Category
-              </label>
-              <input
-                id="p-profession"
-                type="text"
-                disabled={!canEditBasics}
-                value={basics.professionCategory}
-                onChange={(e) =>
-                  setBasics({ ...basics, professionCategory: e.target.value })
-                }
-                placeholder="e.g., Healthcare / Architecture / IT"
-                className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base disabled:opacity-60"
-              />
-            </div>
+            <SearchableLookupSelect
+              id="p-education"
+              label="Education Level"
+              options={educationLookup}
+              value={basics.educationLevel}
+              onChange={(nextEd) =>
+                setBasics({ ...basics, educationLevel: nextEd })
+              }
+              disabled={!canEditBasics}
+              placeholder="Select education level..."
+              allowManualOther={true}
+              manualPlaceholder="Specify education level"
+            />
 
-            <div>
-              <label
-                htmlFor="p-tongue"
-                className="mb-1.5 block text-sm font-medium text-burgundy"
-              >
-                Mother Tongue
-              </label>
-              <input
-                id="p-tongue"
-                type="text"
-                disabled={!canEditBasics}
-                value={basics.motherTongue}
-                onChange={(e) =>
-                  setBasics({ ...basics, motherTongue: e.target.value })
-                }
-                placeholder="e.g., Marathi"
-                className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base disabled:opacity-60"
-              />
-            </div>
+            <SearchableLookupSelect
+              id="p-profession"
+              label="Profession Category"
+              options={occupationLookup}
+              value={basics.professionCategory}
+              onChange={(nextProf) =>
+                setBasics({ ...basics, professionCategory: nextProf })
+              }
+              disabled={!canEditBasics}
+              placeholder="Select occupation / profession..."
+              allowManualOther={true}
+              manualPlaceholder="Specify profession"
+            />
 
-            <div>
-              <label
-                htmlFor="p-community"
-                className="mb-1.5 block text-sm font-medium text-burgundy"
-              >
-                Religion / Community (Optional)
-              </label>
-              <input
-                id="p-community"
-                type="text"
-                disabled={!canEditBasics}
-                value={basics.community}
-                onChange={(e) =>
-                  setBasics({ ...basics, community: e.target.value })
-                }
-                className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base disabled:opacity-60"
-              />
-            </div>
+            <SearchableLookupSelect
+              id="p-tongue"
+              label="Mother Tongue"
+              options={motherTongueLookup}
+              value={basics.motherTongue}
+              onChange={(nextLang) =>
+                setBasics({ ...basics, motherTongue: nextLang })
+              }
+              disabled={!canEditBasics}
+              placeholder="Select mother tongue..."
+              allowManualOther={true}
+              manualPlaceholder="Specify mother tongue"
+            />
 
-            <div>
-              <label
-                htmlFor="p-height"
-                className="mb-1.5 block text-sm font-medium text-burgundy"
-              >
-                Height (cm)
-              </label>
-              <input
-                id="p-height"
-                type="number"
-                min={100}
-                max={250}
-                disabled={!canEditBasics}
-                value={basics.heightCm}
-                onChange={(e) =>
-                  setBasics({ ...basics, heightCm: e.target.value })
-                }
-                placeholder="e.g., 168"
-                className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base disabled:opacity-60"
-              />
-            </div>
+            <SearchableLookupSelect
+              id="p-religion"
+              label="Religion (Optional)"
+              options={religionLookup}
+              value={basics.religion}
+              onChange={(nextRel) =>
+                setBasics({
+                  ...basics,
+                  religion: nextRel,
+                  community: "",
+                  subCommunity: "",
+                })
+              }
+              disabled={!canEditBasics}
+              placeholder="Select religion..."
+              allowManualOther={true}
+              manualPlaceholder="Specify religion"
+            />
+
+            <SearchableLookupSelect
+              id="p-community"
+              label="Community / Denomination (Optional)"
+              options={communityLookup}
+              value={basics.community}
+              onChange={(nextComm) =>
+                setBasics({ ...basics, community: nextComm, subCommunity: "" })
+              }
+              disabled={!canEditBasics}
+              placeholder="Select community / denomination..."
+              allowManualOther={true}
+              manualPlaceholder="Specify community"
+            />
+
+            <SearchableLookupSelect
+              id="p-subcommunity"
+              label="Sub-community / Sub-caste (Optional)"
+              options={subCommunityLookup}
+              value={basics.subCommunity}
+              onChange={(nextSub) =>
+                setBasics({ ...basics, subCommunity: nextSub })
+              }
+              disabled={!canEditBasics}
+              placeholder="Select sub-community or No bar..."
+              allowManualOther={true}
+              manualPlaceholder="Specify sub-community"
+            />
+
+            <SearchableLookupSelect
+              id="p-height"
+              label="Height"
+              options={heightLookup}
+              valueMode="code"
+              value={basics.heightCm}
+              onChange={(nextCm) => setBasics({ ...basics, heightCm: nextCm })}
+              disabled={!canEditBasics}
+              placeholder="Select height (ft/in & cm)..."
+            />
 
             <div>
               <label
@@ -843,12 +916,22 @@ export function ProfileWizard({
                 }
                 className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base disabled:opacity-60"
               >
-                <option value="self">Self</option>
-                <option value="father">Father</option>
-                <option value="mother">Mother</option>
-                <option value="brother">Brother</option>
-                <option value="sister">Sister</option>
-                <option value="relative">Relative</option>
+                {creatorLookup.length > 0 ? (
+                  creatorLookup.map((opt) => (
+                    <option key={opt.id} value={opt.lookupCode}>
+                      {opt.displayValue}
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="self">Self</option>
+                    <option value="father">Father</option>
+                    <option value="mother">Mother</option>
+                    <option value="brother">Brother</option>
+                    <option value="sister">Sister</option>
+                    <option value="relative">Relative</option>
+                  </>
+                )}
               </select>
             </div>
 
@@ -931,24 +1014,18 @@ export function ProfileWizard({
                   />
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="priv-income"
-                    className="mb-1.5 block text-sm font-medium text-burgundy"
-                  >
-                    Annual Income Range (Private — Optional)
-                  </label>
-                  <input
-                    id="priv-income"
-                    type="text"
-                    value={priv.incomePrivate}
-                    onChange={(e) =>
-                      setPriv({ ...priv, incomePrivate: e.target.value })
-                    }
-                    placeholder="e.g., Prefer to discuss directly"
-                    className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base"
-                  />
-                </div>
+                <SearchableLookupSelect
+                  id="priv-income"
+                  label="Annual Income Range (Private — Optional)"
+                  options={incomeLookup}
+                  value={priv.incomePrivate}
+                  onChange={(nextIncome) =>
+                    setPriv({ ...priv, incomePrivate: nextIncome })
+                  }
+                  placeholder="Select income range (INR)..."
+                  allowManualOther={true}
+                  manualPlaceholder="e.g., Prefer to discuss directly"
+                />
 
                 <div>
                   <label
@@ -1103,52 +1180,93 @@ export function ProfileWizard({
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="pref-cities"
-                className="mb-1.5 block text-sm font-medium text-burgundy"
-              >
-                Preferred Cities (comma-separated)
-              </label>
-              <input
-                id="pref-cities"
-                type="text"
-                disabled={!canManagePrefs}
-                value={prefs.preferredCities}
-                onChange={(e) =>
-                  setPrefs({ ...prefs, preferredCities: e.target.value })
-                }
-                placeholder="e.g., Pune, Mumbai, Bengaluru"
-                className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base"
-              />
-            </div>
+            <SearchableLookupSelect
+              id="pref-heightMin"
+              label="Minimum Height (Optional)"
+              options={heightLookup}
+              valueMode="code"
+              value={prefs.heightMinCm}
+              onChange={(val) => setPrefs({ ...prefs, heightMinCm: val })}
+              disabled={!canManagePrefs}
+              placeholder="No minimum height"
+            />
 
-            <div>
-              <label
-                htmlFor="pref-states"
-                className="mb-1.5 block text-sm font-medium text-burgundy"
-              >
-                Preferred States (comma-separated)
-              </label>
-              <input
-                id="pref-states"
-                type="text"
-                disabled={!canManagePrefs}
-                value={prefs.preferredStates}
-                onChange={(e) =>
-                  setPrefs({ ...prefs, preferredStates: e.target.value })
-                }
-                placeholder="e.g., Maharashtra, Karnataka"
-                className="w-full rounded-xl border border-gold/45 bg-ivory-light/60 px-4 py-2.5 text-base"
-              />
-            </div>
+            <SearchableLookupSelect
+              id="pref-heightMax"
+              label="Maximum Height (Optional)"
+              options={heightLookup}
+              valueMode="code"
+              value={prefs.heightMaxCm}
+              onChange={(val) => setPrefs({ ...prefs, heightMaxCm: val })}
+              disabled={!canManagePrefs}
+              placeholder="No maximum height"
+            />
+
+            <MultiSelectLookupControl
+              id="pref-countries"
+              label="Preferred Countries"
+              options={countryLookup}
+              wildcards={wildcardLookup}
+              selectedValues={prefs.preferredCountries}
+              onChange={(next) =>
+                setPrefs({ ...prefs, preferredCountries: next })
+              }
+              disabled={!canManagePrefs}
+              placeholder="Select preferred countries..."
+            />
+
+            <MultiSelectLookupControl
+              id="pref-states"
+              label="Preferred States / Provinces"
+              options={prefStateLookup}
+              wildcards={wildcardLookup}
+              selectedValues={prefs.preferredStates}
+              onChange={(next) =>
+                setPrefs({ ...prefs, preferredStates: next })
+              }
+              disabled={!canManagePrefs}
+              allowCustom={true}
+              placeholder="Filtered by preferred countries..."
+            />
+
+            <MultiSelectLookupControl
+              id="pref-cities"
+              label="Preferred Cities / Towns"
+              options={prefCityLookup}
+              wildcards={wildcardLookup}
+              selectedValues={prefs.preferredCities}
+              onChange={(next) =>
+                setPrefs({ ...prefs, preferredCities: next })
+              }
+              disabled={!canManagePrefs}
+              allowCustom={true}
+              placeholder="Filtered by preferred states..."
+            />
+
+            <SearchableLookupSelect
+              id="pref-children"
+              label="Children Preference (Optional)"
+              options={childrenPrefLookup}
+              value={prefs.childrenPreference}
+              onChange={(val) =>
+                setPrefs({ ...prefs, childrenPreference: val })
+              }
+              disabled={!canManagePrefs}
+              placeholder="Select children preference..."
+            />
 
             <div className="sm:col-span-2">
               <span className="mb-2 block text-sm font-medium text-burgundy">
                 Open to Marital Statuses
               </span>
               <div className="flex flex-wrap gap-2">
-                {MARITAL_OPTIONS.map((opt) => {
+                {(maritalLookup.length > 0
+                  ? maritalLookup.map((opt) => ({
+                      value: opt.lookupCode as MaritalStatus,
+                      label: opt.displayValue,
+                    }))
+                  : FALLBACK_MARITAL_OPTIONS
+                ).map((opt) => {
                   const selected = prefs.maritalStatuses.includes(opt.value);
                   return (
                     <button
@@ -1174,6 +1292,59 @@ export function ProfileWizard({
                 })}
               </div>
             </div>
+
+            <MultiSelectLookupControl
+              id="pref-religions"
+              label="Religion Preferences"
+              options={religionLookup}
+              wildcards={wildcardLookup}
+              selectedValues={prefs.religionPreferences}
+              onChange={(next) =>
+                setPrefs({ ...prefs, religionPreferences: next })
+              }
+              disabled={!canManagePrefs}
+              placeholder="Select preferred religions..."
+            />
+
+            <MultiSelectLookupControl
+              id="pref-communities"
+              label="Community Preferences"
+              options={prefCommunityLookup}
+              wildcards={wildcardLookup}
+              selectedValues={prefs.communityPreferences}
+              onChange={(next) =>
+                setPrefs({ ...prefs, communityPreferences: next })
+              }
+              disabled={!canManagePrefs}
+              allowCustom={true}
+              placeholder="Filtered by preferred religions..."
+            />
+
+            <MultiSelectLookupControl
+              id="pref-education"
+              label="Education Preferences"
+              options={educationLookup}
+              wildcards={wildcardLookup}
+              selectedValues={prefs.educationPreferences}
+              onChange={(next) =>
+                setPrefs({ ...prefs, educationPreferences: next })
+              }
+              disabled={!canManagePrefs}
+              placeholder="Select preferred education levels..."
+            />
+
+            <MultiSelectLookupControl
+              id="pref-profession"
+              label="Profession Preferences"
+              options={occupationLookup}
+              wildcards={wildcardLookup}
+              selectedValues={prefs.professionPreferences}
+              onChange={(next) =>
+                setPrefs({ ...prefs, professionPreferences: next })
+              }
+              disabled={!canManagePrefs}
+              placeholder="Select preferred professions..."
+            />
 
             <div className="sm:col-span-2">
               <label className="flex items-center gap-2.5 text-sm text-charcoal">
@@ -1256,14 +1427,24 @@ export function ProfileWizard({
                   }
                   className="rounded-xl border border-gold/45 bg-white px-4 py-2.5 text-sm"
                 >
-                  <option value="blurred">Blurred Teaser (Default)</option>
-                  <option value="after_mutual_interest">
-                    Clear Only After Mutual Interest
-                  </option>
-                  <option value="by_owner_approval">
-                    Clear Only By Explicit Owner Approval
-                  </option>
-                  <option value="hidden">Completely Hidden</option>
+                  {photoVisLookup.length > 0 ? (
+                    photoVisLookup.map((opt) => (
+                      <option key={opt.id} value={opt.lookupCode}>
+                        {opt.displayValue}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="blurred">Blurred Teaser (Default)</option>
+                      <option value="after_mutual_interest">
+                        Clear Only After Mutual Interest
+                      </option>
+                      <option value="by_owner_approval">
+                        Clear Only By Explicit Owner Approval
+                      </option>
+                      <option value="hidden">Completely Hidden</option>
+                    </>
+                  )}
                 </select>
               </div>
 
@@ -1349,14 +1530,24 @@ export function ProfileWizard({
                         }
                         className="rounded-lg border border-gold/45 bg-white px-3 py-1.5 text-xs disabled:opacity-60"
                       >
-                        <option value="blurred">Blurred Teaser</option>
-                        <option value="after_mutual_interest">
-                          After Mutual Interest
-                        </option>
-                        <option value="by_owner_approval">
-                          By Owner Approval
-                        </option>
-                        <option value="hidden">Hidden</option>
+                        {photoVisLookup.length > 0 ? (
+                          photoVisLookup.map((opt) => (
+                            <option key={opt.id} value={opt.lookupCode}>
+                              {opt.displayValue}
+                            </option>
+                          ))
+                        ) : (
+                          <>
+                            <option value="blurred">Blurred Teaser</option>
+                            <option value="after_mutual_interest">
+                              After Mutual Interest
+                            </option>
+                            <option value="by_owner_approval">
+                              By Owner Approval
+                            </option>
+                            <option value="hidden">Hidden</option>
+                          </>
+                        )}
                       </select>
 
                       <button

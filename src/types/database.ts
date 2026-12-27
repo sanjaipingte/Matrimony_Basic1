@@ -26,16 +26,33 @@ export type ProfileCreatedBy =
   | "self"
   | "father"
   | "mother"
+  | "son"
+  | "daughter"
   | "brother"
   | "sister"
-  | "relative";
+  | "spouse_partner"
+  | "relative"
+  | "friend"
+  | "guardian"
+  | "other";
 
 export type MaritalStatus =
   | "never_married"
   | "divorced"
   | "widowed"
   | "separated"
+  | "awaiting_divorce"
+  | "other"
   | "prefer_not_to_say";
+
+export type LookupType =
+  | "single_select"
+  | "multi_select"
+  | "dependent"
+  | "admin_managed"
+  | "system_status"
+  | "static_enum"
+  | "reference_data";
 
 export type OtpChannel = "email" | "phone";
 
@@ -569,4 +586,35 @@ export interface AuditLogRecord {
   metadata: Record<string, unknown>;
   ipHash: string | null;
   createdAt: string;
+}
+
+export interface LookupCategoryRecord {
+  id: string;
+  categoryCode: string;
+  categoryName: string;
+  description: string;
+  lookupType: LookupType;
+  parentCategoryCode: string | null;
+  isSystem: boolean;
+  allowCustomOther: boolean;
+  sourceReference: string;
+  displayOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LookupValueRecord {
+  id: string;
+  categoryId: string;
+  categoryCode: string;
+  lookupCode: string;
+  displayValue: string;
+  parentLookupId: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  isSystem: boolean;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
 }

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { formatDateTimeIst } from "@/lib/format/date";
 import { extractApiError, safeParseJson } from "@/lib/http/client-fetch";
+import { AdminLookupManager } from "@/components/admin/AdminLookupManager";
 import type {
   AuditLogRecord,
   CmsPageRecord,
@@ -587,6 +588,11 @@ export function AdminConsole({
             </ul>
           )}
         </section>
+      ) : null}
+
+      {/* Centralized Lookup Management */}
+      {isModerator ? (
+        <AdminLookupManager canManage={isSuperAdmin} />
       ) : null}
 
       {/* Pending External Integrations & Upcoming Admin Tools */}
